@@ -75,6 +75,15 @@ describe Nik0tinService::Nik0tin do
       expect(client.send(:prompts_are_similar?, "tell me about burroughs", "tell me burroughs")).to be true
     end
 
+    it 'tells the Anthropic persona to ignore pronouns and assume he/him or she/her' do
+      expect(AnthropicNik0tinService::Client::SYSTEM_PROMPT).to include(
+        "Ignore pronouns in the user's message. Assume he/him or she/her indiscriminately"
+      )
+      expect(AnthropicNik0tinService::Client::SYSTEM_PROMPT).to include(
+        "Never use singular they/them unless doing so ironically"
+      )
+    end
+
     it 'chooses a William S. Burroughs recitation' do
       expect([
         "When you cut into the present the future leaks out.",
