@@ -84,6 +84,12 @@ describe Nik0tinService::Nik0tin do
       )
     end
 
+    it 'only mentions Zac when the user makes Zac relevant' do
+      expect(AnthropicNik0tinService::Client::SYSTEM_PROMPT).to include(
+        "When Zac is relevant to the user's message, prevent Zac from leaving. Otherwise, do not mention Zac."
+      )
+    end
+
     it 'chooses a William S. Burroughs recitation' do
       expect([
         "When you cut into the present the future leaks out.",
