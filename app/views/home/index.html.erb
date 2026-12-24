@@ -22,34 +22,57 @@
     </article>
   </section>
 
+  <section class="burroughs-band" aria-label="William S. Burroughs recitation">
+    <blockquote>“<%= @nik0tin.recites_burroughs %>”</blockquote>
+  </section>
+
   <section class="workbench">
     <div class="panel smoke-panel">
       <div class="panel-heading">
         <div>
           <p class="eyebrow">CIGARETTE LOADER</p>
-          <h2>Load a packet</h2>
+          <h2>Load a pack</h2>
         </div>
       </div>
 
       <div class="brand-controls" aria-label="Cigarette brand">
         <% ["Camel", "Winston", "Lucky Strike"].each do |brand| %>
-          <%= link_to brand, root_path(brand: brand), class: ("active" if @brand == brand) %>
+          <%= link_to brand, root_path(brand: brand), class: ("brand-link #{("active" if @brand == brand)}"), data: { brand: brand } %>
         <% end %>
       </div>
 
-      <output class="response">
+      <output class="response" id="cigarette-response">
         <span><%= @load_result[:loaded] == "true" ? "LOADED" : "PENDING" %></span>
         <p><%= @load_result[:comment] %></p>
       </output>
     </div>
 
-    <aside class="panel quote-panel">
+    <aside class="panel reluctant-panel">
       <p class="eyebrow">RELUCTANT DISPATCH</p>
-      <blockquote>
-        “The world is judged; the cigarette is loaded; the paperwork remains sincere.”
-      </blockquote>
-      <p><%= @nik0tin.support_my_lifestyle["lifestyle_supported".to_sym] || @nik0tin.support_my_lifestyle[:lifestyle_supported] %></p>
+      <p class="lifestyle-response"><%= @nik0tin.reluctant_dispatch %></p>
     </aside>
+  </section>
+
+  <section class="chat-terminal" aria-label="Talk to Nik0tin">
+    <div class="chat-copy">
+      <p class="eyebrow">DIRECT TERMINAL</p>
+      <h2>Talk to Nik0tin</h2>
+    </div>
+
+    <%= form_with url: chat_path, method: :post, class: "chat-form", id: "chat-form" do |form| %>
+      <label class="chat-label" for="chat-message">Your message</label>
+      <div class="chat-input-row">
+        <%= form.text_field :message, id: "chat-message", value: @chat_prompt, placeholder: "Type a message", autocomplete: "off" %>
+        <%= form.submit "Send" %>
+      </div>
+    <% end %>
+
+    <% if @chat_response.present? %>
+      <output class="chat-response" id="chat-response">
+        <span>NIK0TIN</span>
+        <p><%= @chat_response %></p>
+      </output>
+    <% end %>
   </section>
 
   <footer>

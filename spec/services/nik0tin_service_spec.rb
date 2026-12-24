@@ -49,6 +49,31 @@ describe Nik0tinService::Nik0tin do
       expect(subject.support_my_lifestyle).to eq({"lifestyle_supported": 'reluctantly'})
     end
 
+    it 'chooses a reluctant lifestyle dispatch' do
+      expect([
+        "I support your lifestyle reluctantly.",
+        "Proceeding with your lifestyle, against better judgment.",
+        "Your choices remain under reluctant review.",
+        "Reluctant support confirmed. Carry on."
+      ]).to include(subject.reluctant_dispatch)
+    end
+
+    it 'responds to chat prompts as Nik0tin' do
+      expect(subject.respond_to("")).to eq("No signal enters that empty terminal.")
+      expect(subject.respond_to("Do Burroughs")).to include("Burroughs")
+      expect(subject.respond_to("What about vapes?")).to include("vapor-shaped")
+      expect(subject.respond_to("A random thought")).to be_a(String)
+    end
+
+    it 'chooses a William S. Burroughs recitation' do
+      expect([
+        "When you cut into the present the future leaks out.",
+        "Language is a virus.",
+        "Desperation is the raw material of drastic change.",
+        "I have nothing to communicate except a series of accidents."
+      ]).to include(subject.recites_burroughs)
+    end
+
     context "Fears how The View effects" do
       it 'Comedy' do
         expect(subject.fears_views_effect_on("comedy")).to be true

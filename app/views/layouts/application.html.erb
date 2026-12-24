@@ -10,5 +10,68 @@
 
   <body>
     <%= yield %>
+
+    <script>
+      document.addEventListener("DOMContentLoaded", () => {
+        const csrfToken = document.querySelector('meta[name="csrf-token"]')?.content;
+
+        document.querySelectorAll(".brand-link").forEach((link) => {
+          link.addEventListener("click", async (event) => {
+            event.preventDefault();
+
+            document.querySelectorAll(".brand-link").forEach((item) => item.classList.remove("active"));
+            link.classList.add("active");
+
+            const response = await fetch("/load-cigarette", {
+              method: "POST",
+              headers: {
+                "Accept": "application/json",
+                "Content-Type": "application/json",
+                "X-CSRF-Token": csrfToken
+              },
+              body: JSON.stringify({ brand: link.dataset.brand })
+            });
+
+            if (!response.ok) return;
+
+            const data = await response.json();
+            const output = document.querySelector("#cigarette-response");
+            output.querySelector("span").textContent = data.loaded === "true" ? "LOADED" : "PENDING";
+            output.querySelector("p").textContent = data.comment;
+          });
+        });
+
+        const chatForm = document.querySelector("#chat-form");
+        chatForm?.addEventListener("submit", async (event) => {
+          event.preventDefault();
+
+          const message = chatForm.querySelector("input[name='message']").value;
+          const response = await fetch("/chat", {
+            method: "POST",
+            headers: {
+              "Accept": "application/json",
+              "Content-Type": "application/json",
+              "X-CSRF-Token": csrfToken
+            },
+            body: JSON.stringify({ message })
+          });
+
+          if (!response.ok) return;
+
+          const data = await response.json();
+          let output = document.querySelector("#chat-response");
+
+          if (!output) {
+            output = document.createElement("output");
+            output.id = "chat-response";
+            output.className = "chat-response";
+            output.innerHTML = "<span>NIK0TIN</span><p></p>";
+            chatForm.after(output);
+          }
+
+          output.querySelector("p").textContent = data.response;
+        });
+      });
+    </script>
   </body>
 </html>
