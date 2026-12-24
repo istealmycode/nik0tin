@@ -67,12 +67,16 @@
       </div>
     <% end %>
 
-    <% if @chat_response.present? %>
-      <output class="chat-response" id="chat-response">
-        <span>NIK0TIN</span>
-        <p><%= @chat_response %></p>
-      </output>
-    <% end %>
+    <div class="chat-history" id="chat-history" aria-live="polite">
+      <% if @chat_prompt.present? && @chat_response.present? %>
+        <output class="chat-exchange">
+          <span>VISITOR</span>
+          <p><%= @chat_prompt %></p>
+          <span>NIK0TIN</span>
+          <p><%= @chat_response %></p>
+        </output>
+      <% end %>
+    </div>
   </section>
 
   <footer>

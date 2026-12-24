@@ -65,6 +65,16 @@ describe Nik0tinService::Nik0tin do
       expect(subject.respond_to("A random thought")).to be_a(String)
     end
 
+    it 'normalizes cached prompts for exact and near-duplicate reuse' do
+      cache = ActiveSupport::Cache::MemoryStore.new
+      client = AnthropicNik0tinService::Client.new(api_key: "test-key", cache: cache)
+
+      client.send(:cache_response, "Tell me about Burroughs!", "A cached answer")
+
+      expect(client.send(:cached_response, "tell me about burroughs")).to eq("A cached answer")
+      expect(client.send(:prompts_are_similar?, "tell me about burroughs", "tell me burroughs")).to be true
+    end
+
     it 'chooses a William S. Burroughs recitation' do
       expect([
         "When you cut into the present the future leaks out.",

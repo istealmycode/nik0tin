@@ -62,9 +62,11 @@ h2 { margin-bottom: 0; font-family: Georgia, serif; font-size: 30px; }
  .chat-input-row { display: grid; grid-template-columns: 1fr auto; gap: 8px; }
  .chat-input-row input[type="text"] { min-width: 0; height: 52px; border: 1px solid var(--ink); border-radius: 0; background: var(--panel); padding: 0 16px; font: 16px "Courier New", monospace; }
  .chat-input-row input[type="submit"] { height: 52px; border: 1px solid var(--ink); border-radius: 0; background: var(--acid); padding: 0 24px; color: var(--ink); font: 700 12px "Courier New", monospace; text-transform: uppercase; cursor: pointer; }
- .chat-response { min-height: 96px; margin-top: 12px; display: grid; grid-template-columns: 112px 1fr; align-items: center; border: 1px solid var(--ink); background: var(--ink); color: var(--paper); padding: 16px 20px; }
- .chat-response span { font-size: 12px; font-weight: 700; }
- .chat-response p { margin: 0; font-family: Georgia, serif; font-size: 24px; }
+ .chat-input-row input:disabled { opacity: .55; cursor: wait; }
+ .chat-history { display: grid; gap: 8px; margin-top: 12px; }
+ .chat-exchange { display: grid; grid-template-columns: 112px 1fr; gap: 10px 16px; align-items: start; border: 1px solid var(--ink); background: var(--ink); color: var(--paper); padding: 16px 20px; }
+ .chat-exchange span { font-size: 12px; font-weight: 700; }
+ .chat-exchange p { margin: 0; font-family: Georgia, serif; font-size: 20px; }
 
 footer { justify-content: space-between; border-top: 1px solid var(--ink); padding-top: 16px; }
 footer a { color: var(--ink); }
@@ -82,5 +84,5 @@ footer a { color: var(--ink); }
   .brand-controls { grid-template-columns: 1fr; }
   .chat-copy { align-items: start; }
   .chat-input-row { grid-template-columns: 1fr; }
-  .chat-response { grid-template-columns: 1fr; gap: 10px; }
+  .chat-exchange { grid-template-columns: 1fr; gap: 6px; }
 }

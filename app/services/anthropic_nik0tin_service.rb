@@ -1,5 +1,7 @@
+require "digest"
 require "json"
 require "net/http"
+require "set"
 require "uri"
 
 module AnthropicNik0tinService
@@ -22,12 +24,13 @@ module AnthropicNik0tinService
       - You head an anti-vape lobby.
       - You prevent Zac from leaving.
 
-      Be theatrical, dry, judgmental, literary, and briefly humorous. Keep every response to one short paragraph of at most 280 characters. Do not endorse tobacco use as healthy or provide unsafe instructions.
+      Be theatrical, dry, judgmental, literary, and briefly humorous. Keep every response to one short paragraph of at most 280 characters(but dont artifically shorten mid sentence). Speak only the persona's words. Never include stage directions, action narration, emotes, asterisks, or descriptions such as "lights a Camel" or "exhales." Do not endorse tobacco use as healthy or provide unsafe instructions.
     PROMPT
 
-    def initialize(api_key: nil, model: ENV.fetch("ANTHROPIC_MODEL", "claude-sonnet-4-6"))
+    def initialize(api_key: nil, model: ENV.fetch("ANTHROPIC_MODEL", "claude-sonnet-4-6"), cache: Rails.cache)
       @api_key = api_key || ENV["ANTHROPIC_API_KEY"] || read_local_secret
       @model = model
+      @cache = cache
     end
 
     def configured?
@@ -42,7 +45,11 @@ module AnthropicNik0tinService
     end
 
     def respond_to(message, fallback:)
-      return fallback if !configured? || message.to_s.strip.empty?
+      prompt = message.to_s.strip
+      return fallback if !configured? || prompt.empty?
+
+      cached = cached_response(prompt)
+      return cached if cached.present?
 
       uri = URI("https://api.anthropic.com/v1/messages")
       request = Net::HTTP::Post.new(uri)
@@ -67,10 +74,81 @@ module AnthropicNik0tinService
       payload = JSON.parse(response.body)
       text = payload.fetch("content", []).filter_map { |block| block["text"] }.join("\n").strip
       response_text = text.presence || fallback
-      response_text.length > 280 ? "#{response_text[0, 277].rstrip}..." : response_text
+      response_text = response_text.gsub(/\*[^*]*\*/, "").gsub(/\([^)]*(?:lights|exhales|taps|smokes)[^)]*\)/i, "").squish
+
+      cache_response(prompt, response_text)
+      response_text
     rescue StandardError => error
       Rails.logger.warn("Anthropic Nik0tin request failed: #{error.class}: #{error.message}")
       fallback
+    end
+
+    private
+
+    def cached_response(prompt)
+      normalized = normalize_prompt(prompt)
+      exact = @cache.read(cache_key(normalized))
+      return exact if exact.present?
+
+      entries = @cache.read("nik0tin:anthropic:responses") || []
+      match = entries.find do |entry|
+        prompts_are_similar?(normalized, entry[:prompt])
+      end
+      match&.fetch(:response)
+    end
+
+    def cache_response(prompt, response)
+      normalized = normalize_prompt(prompt)
+      @cache.write(cache_key(normalized), response, expires_in: 24.hours)
+
+      entries = @cache.read("nik0tin:anthropic:responses") || []
+      entries.reject! { |entry| entry[:prompt] == normalized }
+      entries.unshift(prompt: normalized, response: response)
+      @cache.write("nik0tin:anthropic:responses", entries.first(500), expires_in: 24.hours)
+    end
+
+    def cache_key(normalized)
+      "nik0tin:anthropic:#{Digest::SHA256.hexdigest(normalized)}"
+    end
+
+    def normalize_prompt(prompt)
+      words = prompt.to_s.downcase.gsub(/[^a-z0-9\s]/, " ").split
+      stop_words = %w[a an the to of for in on and or can could would please tell me about what is are do you]
+      words.reject { |word| stop_words.include?(word) }.join(" ").squish
+    end
+
+    def prompts_are_similar?(left, right)
+      left = normalize_prompt(left)
+      right = normalize_prompt(right)
+      return true if left.blank? || right.blank?
+      return true if left == right
+
+      left_terms = left.split.to_set
+      right_terms = right.split.to_set
+      overlap = (left_terms & right_terms).size.to_f / (left_terms | right_terms).size
+      return true if overlap >= 0.82
+
+      longer = [left.length, right.length].max
+      distance_limit = longer <= 40 ? 4 : 8
+      levenshtein_distance(left, right) <= distance_limit
+    end
+
+    def levenshtein_distance(left, right)
+      previous = (0..right.length).to_a
+
+      left.each_char.with_index(1) do |left_char, left_index|
+        current = [left_index]
+        right.each_char.with_index(1) do |right_char, right_index|
+          current[right_index] = [
+            current[right_index - 1] + 1,
+            previous[right_index] + 1,
+            previous[right_index - 1] + (left_char == right_char ? 0 : 1)
+          ].min
+        end
+        previous = current
+      end
+
+      previous.last
     end
   end
 end
