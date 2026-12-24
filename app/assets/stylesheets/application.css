@@ -70,6 +70,8 @@ h2 { margin-bottom: 0; font-family: Georgia, serif; font-size: 30px; }
 
 footer { justify-content: space-between; border-top: 1px solid var(--ink); padding-top: 16px; }
 footer a { color: var(--ink); }
+footer nav { display: flex; gap: 16px; }
+.about-copy { margin: 24px 0; padding: 24px; }
 
 @media (max-width: 760px) {
   .console-shell { width: calc(100% - 24px); max-width: 1120px; padding-top: 24px; }
