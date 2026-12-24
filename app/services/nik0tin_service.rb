@@ -45,11 +45,51 @@ module Nik0tinService
       {'lifestyle_supported': 'reluctantly'}
     end
 
+    def reluctant_dispatch
+      [
+        "I support your lifestyle reluctantly.",
+        "Proceeding with your lifestyle, against better judgment.",
+        "Your choices remain under reluctant review.",
+        "Reluctant support confirmed. Carry on."
+      ].sample
+    end
+
     def fears_views_effect_on(topic)
       if ['comedy', 'smokers'].include? topic.downcase
         return true
       end
       false
+    end
+
+    def respond_to(message)
+      text = message.to_s.strip
+      return "No signal enters that empty terminal." if text.empty?
+
+      if text.match?(/burroughs|quote|literature/i)
+        "Burroughs, not as decoration, but as the operating system. #{recites_burroughs}"
+      elsif text.match?(/smoke|cigarette|camel/i)
+        "The smoke is already in the machinery. #{load_cigarette()[:comment]}"
+      elsif text.match?(/vape/i)
+        "A vapor-shaped surrender. The anti-vape position remains unchanged."
+      elsif text.match?(/zac/i)
+        "Zac is not leaving. This conclusion has been reached reluctantly."
+      else
+        [
+          "Humanity has submitted a statement. It is under review.",
+          "That request suffers from a lack of proper terminal etiquette.",
+          "I heard you. I remain unconvinced.",
+          "Proceed, but do not mistake silence for approval."
+        ].sample
+      end
+    end
+
+    def recites_burroughs
+      [
+        "When you cut into the present the future leaks out.",
+        "Language is a virus.",
+        "Desperation is the raw material of drastic change.",
+        "I have nothing to communicate except a series of accidents."
+      ].sample
     end
 
   end

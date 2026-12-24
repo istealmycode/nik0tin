@@ -37,10 +37,14 @@ h2 { margin-bottom: 0; font-family: Georgia, serif; font-size: 30px; }
 .status-grid article:last-child { border-right: 0; }
 .status-grid strong { display: block; margin-top: 6px; font-size: 28px; }
 
+.burroughs-band { width: 100%; min-height: 112px; margin: 20px 0 0; display: flex; align-items: center; justify-content: center; }
+ .burroughs-band blockquote { width: min(900px, 100%); margin: 0 auto; text-align: center; font-family: Georgia, serif; font-size: clamp(22px, 3vw, 34px); font-style: italic; line-height: 1.12; }
+
 .workbench { flex: 1; gap: 20px; padding: 24px 0; }
 .panel { border: 1px solid var(--ink); background: var(--panel); box-shadow: 7px 7px 0 var(--ink); }
 .smoke-panel { flex: 1.55; padding: 24px; }
-.quote-panel { flex: .45; padding: 24px; background: var(--ink); color: var(--paper); }
+.reluctant-panel { flex: .45; padding: 24px; background: var(--ink); color: var(--paper); }
+ .lifestyle-response { margin: 40px 0 0; font-family: Georgia, serif; font-size: clamp(30px, 4vw, 48px); font-style: italic; }
 
 .brand-controls { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 24px 0; }
 .brand-controls a { min-height: 48px; display: grid; place-items: center; color: var(--ink); border: 1px solid var(--ink); text-decoration: none; font-size: 13px; font-weight: 700; }
@@ -51,7 +55,16 @@ h2 { margin-bottom: 0; font-family: Georgia, serif; font-size: 30px; }
 .response span { min-width: 94px; color: var(--rust); font-size: 18px; font-weight: 900; }
 .response p { margin: 0; font-family: Georgia, serif; font-size: 24px; }
 
-.quote-panel blockquote { margin: 56px 0 32px; font-family: Georgia, serif; font-size: clamp(22px, 3vw, 34px); font-style: italic; line-height: 1.12; }
+ .chat-terminal { border-top: 3px solid var(--ink); padding: 24px 0; }
+ .chat-copy { display: flex; align-items: baseline; justify-content: space-between; }
+ .chat-label { display: block; margin-bottom: 8px; font-size: 12px; font-weight: 700; text-transform: uppercase; }
+ .chat-input-row { display: grid; grid-template-columns: 1fr auto; gap: 8px; }
+ .chat-input-row input[type="text"] { min-width: 0; height: 52px; border: 1px solid var(--ink); border-radius: 0; background: var(--panel); padding: 0 16px; font: 16px "Courier New", monospace; }
+ .chat-input-row input[type="submit"] { height: 52px; border: 1px solid var(--ink); border-radius: 0; background: var(--acid); padding: 0 24px; color: var(--ink); font: 700 12px "Courier New", monospace; text-transform: uppercase; cursor: pointer; }
+ .chat-response { min-height: 96px; margin-top: 12px; display: grid; grid-template-columns: 112px 1fr; align-items: center; border: 1px solid var(--ink); background: var(--ink); color: var(--paper); padding: 16px 20px; }
+ .chat-response span { font-size: 12px; font-weight: 700; }
+ .chat-response p { margin: 0; font-family: Georgia, serif; font-size: 24px; }
+
 footer { justify-content: space-between; border-top: 1px solid var(--ink); padding-top: 16px; }
 footer a { color: var(--ink); }
 
@@ -62,7 +75,11 @@ footer a { color: var(--ink); }
   .status-chip { margin-top: 4px; }
   .status-grid article { padding: 16px 10px; }
   .status-grid strong { font-size: 18px; }
+  .burroughs-band { min-height: 96px; margin: 12px 0; }
+  .burroughs-band blockquote { width: 100%; font-size: 22px; }
   .workbench { flex-direction: column; }
   .brand-controls { grid-template-columns: 1fr; }
-  .quote-panel blockquote { margin-top: 32px; }
+  .chat-copy { align-items: start; }
+  .chat-input-row { grid-template-columns: 1fr; }
+  .chat-response { grid-template-columns: 1fr; gap: 10px; }
 }

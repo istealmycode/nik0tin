@@ -1,7 +1,30 @@
 # Nik0tin
-  ** Nik0tin smokes for your children ** 
 
-Acceptance Criteria
+Nik0tin smokes for your children.
+
+## Run locally
+
+```sh
+bundle install
+bin/rails db:prepare
+bin/rails server
+```
+
+Open `http://localhost:3000`.
+
+## Anthropic chat
+
+The chat loads the key automatically from `~/.secrets/anthropic-api-key`. You can also override it with an environment variable:
+
+```sh
+export ANTHROPIC_API_KEY="your-key"
+export ANTHROPIC_MODEL="claude-sonnet-4-6" # optional
+bin/rails server
+```
+
+If the key is missing or the API request fails, the chat uses the local persona fallback.
+
+## Acceptance criteria
   - it 'lives'
   - it 'smokes'
   - it 'suffers'
