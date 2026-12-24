@@ -1,0 +1,59 @@
+<main class="console-shell">
+  <header class="console-header">
+    <div>
+      <p class="eyebrow">PERSONA TERMINAL / LIVE</p>
+      <h1>Nik0tin</h1>
+    </div>
+    <div class="status-chip"><span></span> Operational</div>
+  </header>
+
+  <section class="status-grid" aria-label="Nik0tin status">
+    <article>
+      <span class="metric-label">Smoking</span>
+      <strong>TRUE</strong>
+    </article>
+    <article>
+      <span class="metric-label">Suffering</span>
+      <strong>TRUE</strong>
+    </article>
+    <article>
+      <span class="metric-label">Purpose</span>
+      <strong>YES</strong>
+    </article>
+  </section>
+
+  <section class="workbench">
+    <div class="panel smoke-panel">
+      <div class="panel-heading">
+        <div>
+          <p class="eyebrow">CIGARETTE LOADER</p>
+          <h2>Load a packet</h2>
+        </div>
+      </div>
+
+      <div class="brand-controls" aria-label="Cigarette brand">
+        <% ["Camel", "Winston", "Lucky Strike"].each do |brand| %>
+          <%= link_to brand, root_path(brand: brand), class: ("active" if @brand == brand) %>
+        <% end %>
+      </div>
+
+      <output class="response">
+        <span><%= @load_result[:loaded] == "true" ? "LOADED" : "PENDING" %></span>
+        <p><%= @load_result[:comment] %></p>
+      </output>
+    </div>
+
+    <aside class="panel quote-panel">
+      <p class="eyebrow">RELUCTANT DISPATCH</p>
+      <blockquote>
+        “The world is judged; the cigarette is loaded; the paperwork remains sincere.”
+      </blockquote>
+      <p><%= @nik0tin.support_my_lifestyle["lifestyle_supported".to_sym] || @nik0tin.support_my_lifestyle[:lifestyle_supported] %></p>
+    </aside>
+  </section>
+
+  <footer>
+    <span>NON-RESTFUL SYSTEM</span>
+    <a href="/status.json">Status JSON</a>
+  </footer>
+</main>

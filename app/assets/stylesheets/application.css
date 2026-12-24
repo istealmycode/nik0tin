@@ -1,15 +1,68 @@
-/*
- * This is a manifest file that'll be compiled into application.css, which will include all the files
- * listed below.
- *
- * Any CSS and SCSS file within this directory, lib/assets/stylesheets, or any plugin's
- * vendor/assets/stylesheets directory can be referenced here using a relative path.
- *
- * You're free to add application-wide styles to this file and they'll appear at the bottom of the
- * compiled file so the styles you add here take precedence over styles defined in any other CSS/SCSS
- * files in this directory. Styles in this file should be added after the last require_* statement.
- * It is generally better to create a new file per style scope.
- *
- *= require_tree .
- *= require_self
- */
+:root {
+  --ink: #171713;
+  --paper: #f1eee5;
+  --panel: #faf8f1;
+  --acid: #d8ff45;
+  --rust: #b44b2d;
+  --line: #cac5b7;
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  color: var(--ink);
+  background: linear-gradient(rgba(23,23,19,.055) 1px, transparent 1px), var(--paper);
+  background-size: 100% 32px;
+  font-family: "Courier New", monospace;
+}
+
+.console-shell { width: min(1120px, calc(100% - 40px)); min-height: 100vh; margin: 0 auto; padding: 48px 0 24px; display: flex; flex-direction: column; }
+.console-header, .panel-heading, .status-grid, .workbench, footer { display: flex; }
+.console-header { align-items: end; justify-content: space-between; border-bottom: 3px solid var(--ink); padding-bottom: 20px; }
+.eyebrow, .metric-label, footer, .status-chip { font-size: 12px; font-weight: 700; text-transform: uppercase; }
+.eyebrow { margin: 0 0 8px; }
+h1, h2, p { margin-top: 0; }
+
+h1 { margin-bottom: -8px; font-family: Georgia, serif; font-size: clamp(64px, 10vw, 120px); line-height: .8; font-style: italic; }
+h2 { margin-bottom: 0; font-family: Georgia, serif; font-size: 30px; }
+
+.status-chip { display: flex; align-items: center; gap: 8px; border: 1px solid var(--ink); border-radius: 999px; padding: 8px 12px; background: var(--panel); }
+.status-chip span { width: 8px; height: 8px; border-radius: 50%; background: #4a7d32; box-shadow: 0 0 0 3px rgba(74,125,50,.15); }
+
+.status-grid { border-bottom: 1px solid var(--line); }
+.status-grid article { flex: 1; min-width: 0; padding: 20px 24px; border-right: 1px solid var(--line); }
+.status-grid article:first-child { padding-left: 0; }
+.status-grid article:last-child { border-right: 0; }
+.status-grid strong { display: block; margin-top: 6px; font-size: 28px; }
+
+.workbench { flex: 1; gap: 20px; padding: 24px 0; }
+.panel { border: 1px solid var(--ink); background: var(--panel); box-shadow: 7px 7px 0 var(--ink); }
+.smoke-panel { flex: 1.55; padding: 24px; }
+.quote-panel { flex: .45; padding: 24px; background: var(--ink); color: var(--paper); }
+
+.brand-controls { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 24px 0; }
+.brand-controls a { min-height: 48px; display: grid; place-items: center; color: var(--ink); border: 1px solid var(--ink); text-decoration: none; font-size: 13px; font-weight: 700; }
+.brand-controls a.active { background: var(--acid); }
+.brand-controls a:hover { background: var(--ink); color: var(--paper); }
+
+.response { min-height: 132px; display: flex; align-items: center; gap: 20px; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+.response span { min-width: 94px; color: var(--rust); font-size: 18px; font-weight: 900; }
+.response p { margin: 0; font-family: Georgia, serif; font-size: 24px; }
+
+.quote-panel blockquote { margin: 56px 0 32px; font-family: Georgia, serif; font-size: clamp(22px, 3vw, 34px); font-style: italic; line-height: 1.12; }
+footer { justify-content: space-between; border-top: 1px solid var(--ink); padding-top: 16px; }
+footer a { color: var(--ink); }
+
+@media (max-width: 760px) {
+  .console-shell { width: min(100% - 24px, 1120px); padding-top: 24px; }
+  .console-header { align-items: start; }
+  h1 { font-size: 58px; }
+  .status-chip { margin-top: 4px; }
+  .status-grid article { padding: 16px 10px; }
+  .status-grid strong { font-size: 18px; }
+  .workbench { flex-direction: column; }
+  .brand-controls { grid-template-columns: 1fr; }
+  .quote-panel blockquote { margin-top: 32px; }
+}
