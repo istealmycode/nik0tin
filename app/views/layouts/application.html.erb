@@ -41,6 +41,31 @@
           });
         });
 
+        const lifestyleResponse = document.querySelector("#lifestyle-response");
+        const lifestyleDispatches = [
+          "I support your lifestyle reluctantly.",
+          "Proceeding with your lifestyle, against better judgment.",
+          "Your choices remain under reluctant review.",
+          "Reluctant support confirmed. Carry on.",
+          "Lifestyle support active. Satisfaction remains unavailable.",
+          "I have noted your choices. Reluctance stands."
+        ];
+
+        if (lifestyleResponse) {
+          let dispatchIndex = lifestyleDispatches.indexOf(lifestyleResponse.textContent.trim());
+          if (dispatchIndex < 0) dispatchIndex = 0;
+
+          window.setInterval(() => {
+            dispatchIndex = (dispatchIndex + 1) % lifestyleDispatches.length;
+            lifestyleResponse.classList.add("is-changing");
+
+            window.setTimeout(() => {
+              lifestyleResponse.textContent = lifestyleDispatches[dispatchIndex];
+              lifestyleResponse.classList.remove("is-changing");
+            }, 180);
+          }, 12000);
+        }
+
         const chatForm = document.querySelector("#chat-form");
         chatForm?.addEventListener("submit", async (event) => {
           event.preventDefault();
