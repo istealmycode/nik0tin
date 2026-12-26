@@ -8,14 +8,18 @@
     data-category-icons="<%= h CloudState::CATEGORIES.transform_values { |details| details[:icon] }.to_json %>"
   >
     <% @cloud_state.visible_modes.each_with_index do |mode, index| %>
+      <% cloud_positions = [["25%", "20%"], ["75%", "20%"], ["50%", "50%"], ["25%", "80%"], ["75%", "80%"]] %>
+      <% float_x = rand(-5.0..5.0).round(2) %>
+      <% float_y = rand(-5.0..5.0).round(2) %>
       <button
         type="button"
         class="cloud-mode <%= "is-focused" if @cloud_state.focused_mode&.label == mode.label %>"
         data-label="<%= mode.label %>"
         data-category="<%= mode.category %>"
         data-weight="<%= mode.weight %>"
+        data-position="<%= index %>"
         aria-label="<%= mode.label %>, <%= CloudState::CATEGORIES.fetch(mode.category).fetch(:label) %>"
-        style="--mode-opacity:<%= 0.45 + (mode.weight * 0.55) %>;--mode-font-size:<%= 14 + (mode.weight * 12) %>px;--mode-delay:<%= index * -2.3 %>s;"
+        style="left:<%= cloud_positions[index][0] %>;top:<%= cloud_positions[index][1] %>;--mode-opacity:<%= 0.45 + (mode.weight * 0.55) %>;--mode-font-size:<%= 14 + (mode.weight * 12) %>px;--mode-delay:<%= index * -2.3 %>s;--float-x-start:<%= -float_x %>px;--float-x-end:<%= float_x %>px;--float-y-start:<%= -float_y %>px;--float-y-end:<%= float_y %>px;"
       >
         <span class="category-icon" aria-hidden="true"><%= CloudState::CATEGORIES.fetch(mode.category).fetch(:icon) %></span>
         <span><%= mode.label %></span>

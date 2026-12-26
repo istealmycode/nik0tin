@@ -20,6 +20,9 @@ describe "Suffering cloud", type: :request do
 
     expect(response).to have_http_status(:ok)
     expect(response.body).to include("cloud-stage")
+    expect(response.body).to include('data-position="0"')
+    expect(response.body).to include("left:25%;top:20%")
+    expect(response.body).to include("--float-x-start:")
     expect(response.body).to include("cloud-legend")
     expect(response.body).to include("Category legend")
     expect(response.body).not_to include("SUFFERING CLOUD")
