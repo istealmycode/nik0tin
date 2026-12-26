@@ -85,6 +85,33 @@ describe Nik0tinService::Nik0tin do
       expect(client.metrics[:fuzzy_cache_hits]).to eq(1)
     end
 
+    it 'keeps cached responses separate by active suffering context' do
+      cache = ActiveSupport::Cache::MemoryStore.new
+      client = AnthropicNik0tinService::Client.new(api_key: "test-key", cache: cache)
+      loss_context = [{ label: "Grief in the Cereal Aisle", category: "Loss & absence", weight: 1.0 }]
+      hope_context = [{ label: "Secretly Hoping You’ll Stay", category: "Bittersweet hope", weight: 1.0 }]
+
+      client.send(:cache_response, "Hello", "Loss answer", cloud_context: loss_context)
+      client.send(:cache_response, "Hello", "Hope answer", cloud_context: hope_context)
+
+      expect(client.send(:cached_response, "Hello", cloud_context: loss_context)).to eq("Loss answer")
+      expect(client.send(:cached_response, "Hello", cloud_context: hope_context)).to eq("Hope answer")
+    end
+
+    it 'adds active suffering context as faint tonal guidance' do
+      client = AnthropicNik0tinService::Client.new(api_key: "test-key")
+      context = [{
+        label: "Grief in the Cereal Aisle",
+        category: "Loss & absence",
+        weight: 1.0
+      }]
+
+      prompt = client.send(:system_prompt_for, context)
+
+      expect(prompt).to include("Active suffering context (very faint tonal context only)")
+      expect(prompt).to include("Use this context only when naturally relevant")
+    end
+
     it 'tracks exact and fuzzy cache hits and avoided API expenditure' do
       cache = ActiveSupport::Cache::MemoryStore.new
       client = AnthropicNik0tinService::Client.new(api_key: "test-key", cache: cache)
@@ -127,6 +154,56 @@ describe Nik0tinService::Nik0tin do
         api_failures: 0,
         local_fallback_usage: 0
       )
+    end
+
+    it 'generates related suffering modes through Anthropic' do
+      cache = ActiveSupport::Cache::MemoryStore.new
+      client = AnthropicNik0tinService::Client.new(api_key: "test-key", cache: cache)
+      response = Net::HTTPOK.new("1.1", "200", "OK")
+      response.instance_variable_set(:@read, true)
+      response.instance_variable_set(
+        :@body,
+        '{"content":[{"text":"```json\n[{\"label\":\"Missing Familiar Voice\",\"category\":\"loss\"},{\"label\":\"Homesick for What\",\"category\":\"loss\"},{\"label\":\"Watching Time Remove\",\"category\":\"loss\"},{\"label\":\"Empty Chair\",\"category\":\"loss\"},{\"label\":\"Missing Old Days\",\"category\":\"loss\"},{\"label\":\"Gone Without Warning\",\"category\":\"loss\"}]\n```"}]}'
+      )
+      allow(Net::HTTP).to receive(:start).and_return(response)
+      focus = CloudMode.new(label: "Grief in the Cereal Aisle", category: "loss", weight: 1.0, depth: 1)
+
+      modes = client.generate_related_modes(focus: focus, active_modes: [focus])
+
+      expect(modes).to include(
+        label: "Missing Familiar Voice",
+        category: "loss"
+      )
+      expect(client.metrics[:anthropic_api_calls]).to eq(1)
+    end
+
+    it 'generates varied initial suffering modes through Anthropic' do
+      cache = ActiveSupport::Cache::MemoryStore.new
+      client = AnthropicNik0tinService::Client.new(api_key: "test-key", cache: cache)
+      expect(client).to receive(:request_anthropic).and_return(
+        "content" => [{
+          "text" => "```json\n[" +
+            Array.new(24) { |index| "{\"label\":\"Suffering Mode #{index}\",\"category\":\"loss\"}" }.join(",") +
+            "]```"
+        }]
+      )
+
+      modes = client.generate_initial_modes
+
+      expect(modes.length).to eq(24)
+      expect(modes.first[:label]).to eq("Suffering Mode 0")
+    end
+
+    it 'uses fallback initial suffering modes when Anthropic cannot be reached' do
+      cache = ActiveSupport::Cache::MemoryStore.new
+      client = AnthropicNik0tinService::Client.new(api_key: "test-key", cache: cache)
+      allow(client).to receive(:request_anthropic).and_raise(Errno::ECONNREFUSED)
+
+      modes = client.generate_initial_modes
+
+      expect(modes.length).to eq(24)
+      expect(modes.first[:label]).to eq("Longing for Return")
+      expect(client.metrics[:local_fallback_usage]).to eq(1)
     end
 
     it 'tells the Anthropic persona to ignore pronouns and assume he/him or she/her' do

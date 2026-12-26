@@ -1,0 +1,27 @@
+<section class="panel cloud-pane" aria-label="Active suffering modes">
+  <section
+    id="cloud-stage"
+    class="cloud-stage"
+    aria-label="Active suffering modes"
+    aria-busy="false"
+    data-cloud-state="<%= h @cloud_state.to_h.to_json %>"
+    data-category-icons="<%= h CloudState::CATEGORIES.transform_values { |details| details[:icon] }.to_json %>"
+  >
+    <% @cloud_state.visible_modes.each_with_index do |mode, index| %>
+      <button
+        type="button"
+        class="cloud-mode <%= "is-focused" if @cloud_state.focused_mode&.label == mode.label %>"
+        data-label="<%= mode.label %>"
+        data-category="<%= mode.category %>"
+        data-weight="<%= mode.weight %>"
+        aria-label="<%= mode.label %>, <%= CloudState::CATEGORIES.fetch(mode.category).fetch(:label) %>"
+        style="--mode-opacity:<%= 0.45 + (mode.weight * 0.55) %>;--mode-font-size:<%= 14 + (mode.weight * 12) %>px;--mode-delay:<%= index * -2.3 %>s;"
+      >
+        <span class="category-icon" aria-hidden="true"><%= CloudState::CATEGORIES.fetch(mode.category).fetch(:icon) %></span>
+        <span><%= mode.label %></span>
+      </button>
+    <% end %>
+  </section>
+
+  <p id="cloud-error" class="cloud-error" role="alert"></p>
+</section>

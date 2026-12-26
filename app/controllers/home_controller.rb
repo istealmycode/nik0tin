@@ -3,6 +3,7 @@ class HomeController < ApplicationController
     @nik0tin = Nik0tinService::Nik0tin.new
     @brand = params[:brand].presence || "Camel"
     @load_result = @nik0tin.load_cigarette(@brand)
+    @cloud_state = cloud_state_service.current
   end
 
   def about
@@ -12,10 +13,15 @@ class HomeController < ApplicationController
     @nik0tin = Nik0tinService::Nik0tin.new
     @brand = params[:brand].presence || "Camel"
     @load_result = @nik0tin.load_cigarette(@brand)
+    @cloud_state = cloud_state_service.current
     @chat_prompt = params[:message].to_s.strip
     fallback = @nik0tin.respond_to(@chat_prompt)
     anthropic = AnthropicNik0tinService::Client.new
-    @chat_response = anthropic.respond_to(@chat_prompt, fallback: fallback)
+    @chat_response = anthropic.respond_to(
+      @chat_prompt,
+      fallback: fallback,
+      cloud_context: cloud_state_service.context_for_prompt
+    )
 
     respond_to do |format|
       format.html { render :index }
@@ -53,5 +59,25 @@ class HomeController < ApplicationController
       format.html
       format.json { render json: @metrics }
     end
+  end
+
+  def select_cloud_mode
+    state = cloud_state_service.select(
+      label: params.require(:mode),
+      category: params.require(:category)
+    )
+    render json: state.to_h
+  rescue ArgumentError, ActionController::ParameterMissing => error
+    render json: { error: error.message }, status: :unprocessable_entity
+  end
+
+  private
+
+  def cloud_state_service
+    @cloud_state_service ||= CloudStateService.new(
+      store: CloudStateStore::SessionStore.new,
+      generator: AnthropicNik0tinService::Client.new,
+      scope: CloudScope.new(type: "session", id: session.id.to_s)
+    )
   end
 end

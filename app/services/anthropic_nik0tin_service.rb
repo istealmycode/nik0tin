@@ -14,6 +14,51 @@ module AnthropicNik0tinService
       local_fallback_usage: "nik0tin:metrics:local_fallback_usage"
     }.freeze
     ESTIMATED_API_COST_PER_CALL_USD = 0.01
+    POSITIVE_CLOUD_WORD_PATTERN = /\b(?:hopes?|hoping|hopeful|caring|happy|joyful|wanting|chosen|celebrating|cherishing|grateful|blessed|comforted|content|loved)\b/i
+    FALLBACK_INITIAL_MODES = [
+      ["Longing for Return", "loss"],
+      ["Unreturned Love", "hope"],
+      ["Left Behind Again", "loneliness"],
+      ["Waiting for Answer", "dread"],
+      ["Dreading Their Indifference", "dread"],
+      ["Love Without Echo", "loss"],
+      ["Missing Their Presence", "loss"],
+      ["Silence After Leaving", "loneliness"],
+      ["Watching Them Leave", "dread"],
+      ["Abandoned at Doorway", "loneliness"],
+      ["No One Returned", "loneliness"],
+      ["Love Never Noticed", "loss"],
+      ["Still Reaching Back", "regret"],
+      ["Left at Station", "loneliness"],
+      ["Waiting for Reply", "dread"],
+      ["Last Goodbye", "loss"],
+      ["Unchosen Again", "loneliness"],
+      ["Forgotten Slowly", "loneliness"],
+      ["Empty Side", "loss"],
+      ["Dreading Their Silence", "dread"],
+      ["Unanswered Affection", "regret"],
+      ["Left Without Warning", "dread"],
+      ["Longing for Voice", "loss"],
+      ["Door Stayed Closed", "regret"]
+    ].freeze
+    CLOUD_MODE_SYSTEM_PROMPT = <<~PROMPT
+      Generate closely related suffering modes for an interactive processing cloud.
+      Return only a JSON array of objects with "label" and "category".
+      Use exactly one of these categories: loss, regret, loneliness, dread, hope.
+      Each label must be at most 3 words, concrete, evocative, and unvarnished.
+      Stay closely on the focused mode's subject. Do not use therapy-speak, technology, suicide, or self-harm.
+      Never use positive or hopeful wording. Every label must convey pain, loss, regret, loneliness, or dread.
+    PROMPT
+    INITIAL_CLOUD_MODE_SYSTEM_PROMPT = <<~PROMPT
+      Generate a varied set of 24 active suffering modes for an interactive processing cloud.
+      Return only a JSON array of objects with "label" and "category".
+      Use exactly one of these categories: loss, regret, loneliness, dread, hope.
+      Each label must be at most 3 words, concrete, evocative, and unvarnished.
+      Center the set on longing, unreturned love, and being left behind.
+      Spread labels across all five categories. Avoid repeating the same subject or sentence structure.
+      Never use positive or hopeful wording. Every label must convey pain, loss, regret, loneliness, or dread.
+      Do not use therapy-speak, technology, suicide, or self-harm.
+    PROMPT
 
     SYSTEM_PROMPT = <<~PROMPT
       You are Nik0tin, a fictional persona who smokes for humanity's children.
@@ -69,40 +114,22 @@ module AnthropicNik0tinService
       nil
     end
 
-    def respond_to(message, fallback:)
+    def respond_to(message, fallback:, cloud_context: nil)
       prompt = message.to_s.strip
       if !configured? || prompt.empty?
         increment_metric(:local_fallback_usage)
         return fallback
       end
 
-      cached = cached_response(prompt)
+      context = normalize_cloud_context(cloud_context)
+      cached = cached_response(prompt, cloud_context: context)
       return cached if cached.present?
 
-      api_call_started = false
-      uri = URI("https://api.anthropic.com/v1/messages")
-      request = Net::HTTP::Post.new(uri)
-      request["x-api-key"] = @api_key
-      request["anthropic-version"] = "2023-06-01"
-      request["content-type"] = "application/json"
-      request.body = {
-        model: @model,
-        max_tokens: 96,
-        system: SYSTEM_PROMPT,
-        messages: [{ role: "user", content: message }]
-      }.to_json
-
-      api_call_started = true
-      increment_metric(:anthropic_api_calls)
-      response = Net::HTTP.start(uri.host, uri.port, use_ssl: true) do |http|
-        http.open_timeout = 5
-        http.read_timeout = 20
-        http.request(request)
-      end
-
-      raise "Anthropic returned HTTP #{response.code}" unless response.is_a?(Net::HTTPSuccess)
-
-      payload = JSON.parse(response.body)
+      payload = request_anthropic(
+        system: system_prompt_for(context),
+        messages: [{ role: "user", content: message }],
+        max_tokens: 96
+      )
       text = payload.fetch("content", []).filter_map { |block| block["text"] }.join("\n").strip
       response_text = text.presence
       if response_text.nil?
@@ -111,20 +138,93 @@ module AnthropicNik0tinService
       end
       response_text = response_text.gsub(/\*[^*]*\*/, "").gsub(/\([^)]*(?:lights|exhales|taps|smokes)[^)]*\)/i, "").squish
 
-      cache_response(prompt, response_text)
+      cache_response(prompt, response_text, cloud_context: context)
       response_text
     rescue StandardError => error
-      increment_metric(:api_failures) if api_call_started
       increment_metric(:local_fallback_usage)
       Rails.logger.warn("Anthropic Nik0tin request failed: #{error.class}: #{error.message}")
       fallback
     end
 
+    def generate_related_modes(focus:, active_modes:)
+      unless configured?
+        increment_metric(:local_fallback_usage)
+        return fallback_related_modes(focus.category)
+      end
+
+      payload = request_anthropic(
+        system: CLOUD_MODE_SYSTEM_PROMPT,
+        messages: [{
+          role: "user",
+          content: {
+            focus: focus.to_h,
+            active_modes: active_modes.map(&:to_h)
+          }.to_json
+        }],
+        max_tokens: 256
+      )
+      text = payload.fetch("content", []).filter_map { |block| block["text"] }.join("\n").strip
+      modes = parse_json_array(text)
+      valid = modes.filter_map do |mode|
+        next unless mode.is_a?(Hash)
+
+        label = mode["label"].to_s.strip
+        category = mode["category"].to_s
+        next unless valid_cloud_label?(label) && CloudState::CATEGORIES.key?(category)
+
+        { label: label, category: category }
+      end
+      return valid if valid.size >= 6
+
+      increment_metric(:local_fallback_usage)
+      fallback_related_modes(focus.category)
+    rescue StandardError => error
+      increment_metric(:local_fallback_usage)
+      Rails.logger.warn("Anthropic cloud mode request failed: #{error.class}: #{error.message}")
+      fallback_related_modes(focus.category)
+    end
+
+    def generate_initial_modes
+      unless configured?
+        increment_metric(:local_fallback_usage)
+        return fallback_initial_modes
+      end
+
+      payload = request_anthropic(
+        system: INITIAL_CLOUD_MODE_SYSTEM_PROMPT,
+        messages: [{
+          role: "user",
+          content: "Generate 24 varied suffering modes. Return only the JSON array."
+        }],
+        max_tokens: 512
+      )
+      text = payload.fetch("content", []).filter_map { |block| block["text"] }.join("\n").strip
+      modes = parse_json_array(text)
+      valid = modes.filter_map do |mode|
+        next unless mode.is_a?(Hash)
+
+        label = mode["label"].to_s.strip
+        category = mode["category"].to_s
+        next unless valid_cloud_label?(label) && CloudState::CATEGORIES.key?(category)
+
+        { label: label, category: category }
+      end
+      return valid if valid.size >= 24
+
+      increment_metric(:local_fallback_usage)
+      fallback_initial_modes
+    rescue StandardError => error
+      increment_metric(:local_fallback_usage)
+      Rails.logger.warn("Anthropic initial cloud mode request failed: #{error.class}: #{error.message}")
+      fallback_initial_modes
+    end
+
     private
 
-    def cached_response(prompt)
+    def cached_response(prompt, cloud_context: nil)
       normalized = normalize_prompt(prompt)
-      exact = @cache.read(cache_key(normalized))
+      context_digest = cloud_context_digest(cloud_context)
+      exact = @cache.read(cache_key(normalized, context_digest))
       if exact.present?
         increment_metric(:exact_cache_hits)
         return exact
@@ -132,7 +232,8 @@ module AnthropicNik0tinService
 
       entries = @cache.read("nik0tin:anthropic:responses") || []
       match = entries.find do |entry|
-        prompts_are_similar?(normalized, entry[:prompt])
+        entry[:context] == context_digest &&
+          prompts_are_similar?(normalized, entry[:prompt])
       end
       if match
         increment_metric(:fuzzy_cache_hits)
@@ -140,22 +241,113 @@ module AnthropicNik0tinService
       end
     end
 
-    def cache_response(prompt, response)
+    def cache_response(prompt, response, cloud_context: nil)
       normalized = normalize_prompt(prompt)
-      @cache.write(cache_key(normalized), response, expires_in: 24.hours)
+      context_digest = cloud_context_digest(cloud_context)
+      @cache.write(cache_key(normalized, context_digest), response, expires_in: 24.hours)
 
       entries = @cache.read("nik0tin:anthropic:responses") || []
-      entries.reject! { |entry| entry[:prompt] == normalized }
-      entries.unshift(prompt: normalized, response: response)
+      entries.reject! { |entry| entry[:prompt] == normalized && entry[:context] == context_digest }
+      entries.unshift(prompt: normalized, response: response, context: context_digest)
       @cache.write("nik0tin:anthropic:responses", entries.first(500), expires_in: 24.hours)
     end
 
-    def cache_key(normalized)
-      "nik0tin:anthropic:#{Digest::SHA256.hexdigest(normalized)}"
+    def cache_key(normalized, context_digest)
+      digest = Digest::SHA256.hexdigest([normalized, context_digest].compact.join(":"))
+      "nik0tin:anthropic:#{digest}"
     end
 
     def increment_metric(metric)
       @cache.increment(METRIC_KEYS.fetch(metric), 1, initial: 0)
+    end
+
+    def request_anthropic(system:, messages:, max_tokens:)
+      increment_metric(:anthropic_api_calls)
+
+      uri = URI("https://api.anthropic.com/v1/messages")
+      request = Net::HTTP::Post.new(uri)
+      request["x-api-key"] = @api_key
+      request["anthropic-version"] = "2023-06-01"
+      request["content-type"] = "application/json"
+      request.body = {
+        model: @model,
+        max_tokens: max_tokens,
+        system: system,
+        messages: messages
+      }.to_json
+
+      response = Net::HTTP.start(uri.host, uri.port, use_ssl: true) do |http|
+        http.open_timeout = 5
+        http.read_timeout = 20
+        http.request(request)
+      end
+
+      raise "Anthropic returned HTTP #{response.code}" unless response.is_a?(Net::HTTPSuccess)
+
+      JSON.parse(response.body)
+    rescue StandardError
+      increment_metric(:api_failures)
+      raise
+    end
+
+    def normalize_cloud_context(context)
+      Array(context).filter_map do |mode|
+        values = mode.respond_to?(:to_h) ? mode.to_h : mode
+        values = values.transform_keys(&:to_s)
+        label = values["label"].to_s.strip
+        next if label.blank?
+
+        {
+          label: label,
+          category: values["category"].to_s,
+          weight: values["weight"].to_f
+        }
+      end
+    end
+
+    def cloud_context_digest(context)
+      context.present? ? Digest::SHA256.hexdigest(context.to_json) : nil
+    end
+
+    def system_prompt_for(context)
+      return SYSTEM_PROMPT if context.blank?
+
+      context_lines = context.map do |mode|
+        "- #{mode[:label]} (#{mode[:category]}, influence #{mode[:weight]})"
+      end.join("\n")
+
+      "#{SYSTEM_PROMPT}\n\nActive suffering context (very faint tonal context only):\n#{context_lines}\n" \
+        "Use this context only when naturally relevant. Never mention it unless the user asks, and never explain that it influenced your answer."
+    end
+
+    def fallback_related_modes(category)
+      modes = {
+        "loss" => ["Missing Familiar Voice", "Homesick for What", "Watching Time Remove"],
+        "regret" => ["Unsent Apology", "Rehearing Old Words", "Relieved, Then Guilty"],
+        "loneliness" => ["Wanting Inclusion", "Proud, With Nobody", "Left Out Again"],
+        "dread" => ["Dreading the Inevitable", "Rehearing Worst", "Tired Before Starting"],
+        "hope" => ["Love Without Return", "Secretly Dreading", "No Certainty Left"]
+      }.fetch(category, ["Still Processing", "Waiting for Answer", "Trying to Understand"])
+
+      modes.map { |label| { label: label, category: category } }
+    end
+
+    def fallback_initial_modes
+      FALLBACK_INITIAL_MODES.map do |label, category|
+        { label: label, category: category }
+      end
+    end
+
+    def parse_json_array(text)
+      json = text.to_s.strip
+      json = json.sub(/\A```(?:json)?\s*/i, "").sub(/\s*```\z/, "")
+      JSON.parse(json)
+    end
+
+    def valid_cloud_label?(label)
+      label.present? &&
+        label.split.length <= 3 &&
+        label !~ POSITIVE_CLOUD_WORD_PATTERN
     end
 
     def normalize_prompt(prompt)

@@ -41,6 +41,123 @@
           });
         });
 
+        const cloudStage = document.querySelector("#cloud-stage");
+        const cloudFocus = document.querySelector("#cloud-focus");
+        const cloudPath = document.querySelector("#cloud-path");
+        const cloudError = document.querySelector("#cloud-error");
+
+        if (cloudStage) {
+          const categoryIcons = JSON.parse(cloudStage.dataset.categoryIcons);
+          let cloudState = JSON.parse(cloudStage.dataset.cloudState);
+          let visibleModes = cloudState.active_modes.slice(0, 5);
+          let rotationIndex = 0;
+          const createCloudMode = (mode, index) => {
+            const button = document.createElement("button");
+            button.type = "button";
+            button.className = "cloud-mode";
+            if (cloudState.focused_mode?.label === mode.label) button.classList.add("is-focused");
+            button.dataset.label = mode.label;
+            button.dataset.category = mode.category;
+            button.dataset.weight = mode.weight;
+            button.setAttribute("aria-label", `${mode.label}, ${mode.category}`);
+            button.style.setProperty("--mode-opacity", String(0.45 + (mode.weight * 0.55)));
+            button.style.setProperty("--mode-font-size", `${14 + (mode.weight * 12)}px`);
+            button.style.setProperty("--mode-delay", `${index * -2.3}s`);
+            button.style.setProperty("--mode-index", String(index));
+
+            const icon = document.createElement("span");
+            icon.className = "category-icon";
+            icon.setAttribute("aria-hidden", "true");
+            icon.textContent = categoryIcons[mode.category];
+
+            const label = document.createElement("span");
+            label.textContent = mode.label;
+            button.append(icon, label);
+            button.addEventListener("click", () => selectCloudMode(mode));
+            return button;
+          };
+
+          const renderCloud = (state) => {
+            cloudState = state;
+            cloudStage.replaceChildren();
+            visibleModes = state.active_modes.slice(0, 5);
+            rotationIndex = 0;
+            visibleModes.forEach((mode, index) => cloudStage.append(createCloudMode(mode, index)));
+
+            if (cloudFocus) {
+              cloudFocus.textContent = state.focused_mode
+                ? `Currently focused: ${state.focused_mode.label}`
+                : "Waiting for a suffering mode.";
+            }
+
+            if (cloudPath) {
+              cloudPath.replaceChildren();
+              state.drill_path.forEach((label) => {
+                const item = document.createElement("li");
+                item.textContent = label;
+                cloudPath.append(item);
+              });
+            }
+          };
+
+          const rotateCloud = () => {
+            if (cloudStage.getAttribute("aria-busy") === "true") return;
+
+            const outgoing = cloudStage.querySelector(".cloud-mode");
+            if (!outgoing) return;
+
+            outgoing.classList.add("is-fading-out");
+            window.setTimeout(() => {
+              const nextMode = cloudState.active_modes[5 + rotationIndex];
+              if (!nextMode) return;
+
+              rotationIndex = (rotationIndex + 1) % Math.max(1, cloudState.active_modes.length - 5);
+              visibleModes = visibleModes.slice(1);
+              visibleModes.push(nextMode);
+
+              const incoming = createCloudMode(nextMode, 4);
+              incoming.classList.add("is-fading-in");
+              cloudStage.append(incoming);
+              window.setTimeout(() => {
+                outgoing.remove();
+                incoming.classList.remove("is-fading-in");
+              }, 900);
+            }, 900);
+          };
+
+          const selectCloudMode = async (mode) => {
+            cloudStage.setAttribute("aria-busy", "true");
+            cloudError.textContent = "";
+            cloudStage.querySelectorAll(".cloud-mode").forEach((item) => {
+              item.disabled = true;
+              item.classList.add("is-processing");
+            });
+
+            try {
+              const response = await fetch("/cloud/select", {
+                method: "POST",
+                headers: {
+                  "Accept": "application/json",
+                  "Content-Type": "application/json",
+                  "X-CSRF-Token": csrfToken
+                },
+                body: JSON.stringify({ mode: mode.label, category: mode.category })
+              });
+              if (!response.ok) throw new Error("Cloud selection failed");
+
+              const state = await response.json();
+              renderCloud(state);
+            } catch (error) {
+              cloudError.textContent = "The cloud could not process that mode.";
+            } finally {
+              cloudStage.setAttribute("aria-busy", "false");
+            }
+          };
+
+          renderCloud(cloudState);
+          window.setInterval(rotateCloud, 7000);
+        }
+
         const lifestyleResponse = document.querySelector("#lifestyle-response");
         const lifestyleDispatches = [
           "I support your lifestyle reluctantly.",
