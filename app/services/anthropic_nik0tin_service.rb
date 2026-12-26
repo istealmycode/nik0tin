@@ -165,8 +165,8 @@ module AnthropicNik0tinService
     end
 
     def prompts_are_similar?(left, right)
-      left = normalize_prompt(left)
-      right = normalize_prompt(right)
+      left = normalize_for_similarity(left)
+      right = normalize_for_similarity(right)
       return true if left.blank? || right.blank?
       return true if left == right
 
@@ -178,6 +178,10 @@ module AnthropicNik0tinService
       longer = [left.length, right.length].max
       distance_limit = longer <= 40 ? 4 : 8
       levenshtein_distance(left, right) <= distance_limit
+    end
+
+    def normalize_for_similarity(prompt)
+      normalize_prompt(prompt).split.reject { |word| %w[how does].include?(word) }.join(" ").squish
     end
 
     def levenshtein_distance(left, right)

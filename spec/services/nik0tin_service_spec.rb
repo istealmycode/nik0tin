@@ -75,6 +75,16 @@ describe Nik0tinService::Nik0tin do
       expect(client.send(:prompts_are_similar?, "tell me about burroughs", "tell me burroughs")).to be true
     end
 
+    it 'fuzzy matches question framing variants' do
+      cache = ActiveSupport::Cache::MemoryStore.new
+      client = AnthropicNik0tinService::Client.new(api_key: "test-key", cache: cache)
+
+      client.send(:cache_response, "How does metrics caching work in your system?", "A cached answer")
+
+      expect(client.send(:cached_response, "Do metrics caching work in your system?")).to eq("A cached answer")
+      expect(client.metrics[:fuzzy_cache_hits]).to eq(1)
+    end
+
     it 'tracks exact and fuzzy cache hits and avoided API expenditure' do
       cache = ActiveSupport::Cache::MemoryStore.new
       client = AnthropicNik0tinService::Client.new(api_key: "test-key", cache: cache)
