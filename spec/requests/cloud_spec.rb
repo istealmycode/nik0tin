@@ -20,6 +20,8 @@ describe "Suffering cloud", type: :request do
 
     expect(response).to have_http_status(:ok)
     expect(response.body).to include("cloud-stage")
+    expect(response.body).to include("cloud-legend")
+    expect(response.body).to include("Category legend")
     expect(response.body).not_to include("SUFFERING CLOUD")
     expect(response.body).not_to include("Choose a mode to steer the processing")
   end
