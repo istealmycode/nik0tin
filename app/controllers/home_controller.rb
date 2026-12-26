@@ -47,6 +47,11 @@ class HomeController < ApplicationController
   end
 
   def metrics
-    render json: AnthropicNik0tinService::Client.metrics
+    @metrics = AnthropicNik0tinService::Client.metrics
+
+    respond_to do |format|
+      format.html
+      format.json { render json: @metrics }
+    end
   end
 end

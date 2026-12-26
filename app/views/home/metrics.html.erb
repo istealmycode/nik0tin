@@ -1,0 +1,46 @@
+<main class="console-shell">
+  <header class="console-header">
+    <div>
+      <p class="eyebrow">PERSONA TERMINAL / METRICS</p>
+      <h1><%= nik0tin_name %></h1>
+    </div>
+    <div class="status-chip"><span></span> Operational</div>
+  </header>
+
+  <section class="metrics-grid" aria-label="Nik0tin cache metrics">
+    <article class="metric-card">
+      <span class="metric-label">Exact cache hits</span>
+      <strong><%= @metrics[:exact_cache_hits] %></strong>
+    </article>
+    <article class="metric-card">
+      <span class="metric-label">Fuzzy cache hits</span>
+      <strong><%= @metrics[:fuzzy_cache_hits] %></strong>
+    </article>
+    <article class="metric-card">
+      <span class="metric-label">Anthropic API calls</span>
+      <strong><%= @metrics[:anthropic_api_calls] %></strong>
+    </article>
+    <article class="metric-card">
+      <span class="metric-label">API failures</span>
+      <strong><%= @metrics[:api_failures] %></strong>
+    </article>
+    <article class="metric-card">
+      <span class="metric-label">Local fallback usage</span>
+      <strong><%= @metrics[:local_fallback_usage] %></strong>
+    </article>
+    <article class="metric-card expenditure">
+      <span class="metric-label">Estimated API expenditure avoided</span>
+      <strong>$<%= number_with_precision(@metrics[:estimated_api_expenditure_avoided_usd], precision: 4) %></strong>
+    </article>
+  </section>
+
+  <footer>
+    <span>NON-RESTFUL SYSTEM</span>
+    <nav aria-label="Nik0tin links">
+      <%= link_to root_path do %>
+        Back to <%= nik0tin_name %>
+      <% end %>
+      <a href="/metrics.json">Metrics JSON</a>
+    </nav>
+  </footer>
+</main>
