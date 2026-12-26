@@ -75,6 +75,50 @@ describe Nik0tinService::Nik0tin do
       expect(client.send(:prompts_are_similar?, "tell me about burroughs", "tell me burroughs")).to be true
     end
 
+    it 'tracks exact and fuzzy cache hits and avoided API expenditure' do
+      cache = ActiveSupport::Cache::MemoryStore.new
+      client = AnthropicNik0tinService::Client.new(api_key: "test-key", cache: cache)
+
+      client.send(:cache_response, "Tell me about Burroughs!", "A cached answer")
+      client.send(:cached_response, "tell me about burroughs")
+      client.send(:cached_response, "tell me burroughs now")
+
+      expect(client.metrics).to include(
+        exact_cache_hits: 1,
+        fuzzy_cache_hits: 1,
+        estimated_api_expenditure_avoided_usd: 0.02
+      )
+    end
+
+    it 'tracks Anthropic API calls and local fallback usage after failures' do
+      cache = ActiveSupport::Cache::MemoryStore.new
+      client = AnthropicNik0tinService::Client.new(api_key: "test-key", cache: cache)
+      allow(Net::HTTP).to receive(:start).and_raise(Errno::ECONNREFUSED)
+
+      expect(client.respond_to("Hello", fallback: "Local fallback")).to eq("Local fallback")
+      expect(client.metrics).to include(
+        anthropic_api_calls: 1,
+        api_failures: 1,
+        local_fallback_usage: 1
+      )
+    end
+
+    it 'tracks successful Anthropic API calls without fallback usage' do
+      cache = ActiveSupport::Cache::MemoryStore.new
+      client = AnthropicNik0tinService::Client.new(api_key: "test-key", cache: cache)
+      response = Net::HTTPOK.new("1.1", "200", "OK")
+      response.instance_variable_set(:@read, true)
+      response.instance_variable_set(:@body, '{"content":[{"text":"API answer"}]}')
+      allow(Net::HTTP).to receive(:start).and_return(response)
+
+      expect(client.respond_to("Hello", fallback: "Local fallback")).to eq("API answer")
+      expect(client.metrics).to include(
+        anthropic_api_calls: 1,
+        api_failures: 0,
+        local_fallback_usage: 0
+      )
+    end
+
     it 'tells the Anthropic persona to ignore pronouns and assume he/him or she/her' do
       expect(AnthropicNik0tinService::Client::SYSTEM_PROMPT).to include(
         "Ignore pronouns in the user's message. Assume he/him or she/her indiscriminately"
@@ -87,6 +131,18 @@ describe Nik0tinService::Nik0tin do
     it 'only mentions Zac when the user makes Zac relevant' do
       expect(AnthropicNik0tinService::Client::SYSTEM_PROMPT).to include(
         "When Zac is relevant to the user's message, prevent Zac from leaving. Otherwise, do not mention Zac."
+      )
+    end
+
+    it 'quotes Burroughs when relevant without requiring an explicit request' do
+      expect(AnthropicNik0tinService::Client::SYSTEM_PROMPT).to include(
+        "Quote William S. Burroughs when it is relevant to the user's message, without requiring an explicit request."
+      )
+      expect(AnthropicNik0tinService::Client::SYSTEM_PROMPT).to include(
+        "Do not quote Burroughs otherwise."
+      )
+      expect(AnthropicNik0tinService::Client::SYSTEM_PROMPT).to include(
+        "Quote real works accurately and never invent a quotation as genuine Burroughs."
       )
     end
 

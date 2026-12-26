@@ -24,6 +24,14 @@ bin/rails server
 
 If the key is missing or the API request fails, the chat uses the local persona fallback.
 
+## Cache metrics
+
+The `GET /metrics` endpoint reports exact cache hits, fuzzy cache hits, Anthropic API calls,
+API failures, local fallback usage, and estimated API expenditure avoided.
+
+The avoided-expenditure estimate uses `ANTHROPIC_ESTIMATED_COST_PER_CALL_USD`, which defaults
+to `0.01` USD per avoided API call. The estimate is a planning figure, not billed usage.
+
 ## Acceptance criteria
   - it 'lives'
   - it 'smokes'

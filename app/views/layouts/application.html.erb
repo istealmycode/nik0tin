@@ -136,7 +136,11 @@
           const visitorText = document.createElement("p");
           visitorText.textContent = message;
           const nik0tinLabel = document.createElement("span");
-          nik0tinLabel.textContent = "NIK0TIN";
+          nik0tinLabel.append("NIK");
+          const nik0tinZero = document.createElement("span");
+          nik0tinZero.className = "computer-zero";
+          nik0tinZero.textContent = "0";
+          nik0tinLabel.append(nik0tinZero, "TIN");
           const nik0tinText = document.createElement("p");
           nik0tinText.textContent = data.response;
 

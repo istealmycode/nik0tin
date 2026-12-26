@@ -2,18 +2,20 @@
   <header class="console-header">
     <div>
       <p class="eyebrow">PERSONA TERMINAL / ABOUT</p>
-      <h1>Nik0tin</h1>
+      <h1><%= nik0tin_name %></h1>
     </div>
     <div class="status-chip"><span></span> Operational</div>
   </header>
 
   <section class="panel about-copy">
-    <p class="eyebrow">ABOUT NIK0TIN</p>
-    <p>Nik0tin smokes for humanity's children, judges humanity, recites William S. Burroughs, and remains reluctantly non-restful.</p>
+    <p class="eyebrow">ABOUT <%= nik0tin_name(upcase: true) %></p>
+    <p><%= nik0tin_name %> smokes for humanity's children, judges humanity, recites William S. Burroughs, and remains reluctantly non-restful.</p>
   </section>
 
   <footer>
     <span>NON-RESTFUL SYSTEM</span>
-    <%= link_to "Back to Nik0tin", root_path %>
+    <%= link_to root_path do %>
+      Back to <%= nik0tin_name %>
+    <% end %>
   </footer>
 </main>
