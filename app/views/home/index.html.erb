@@ -56,7 +56,7 @@
   <section class="chat-terminal" aria-label="Talk to Nik0tin">
     <div class="chat-copy">
       <p class="eyebrow">DIRECT TERMINAL</p>
-      <h2>Talk to <%= nik0tin_name %></h2>
+      <h2><span class="chat-heading-lead">Talk to</span> <span class="chat-heading-name"><%= nik0tin_name %></span></h2>
     </div>
 
     <%= form_with url: chat_path, method: :post, class: "chat-form", id: "chat-form" do |form| %>

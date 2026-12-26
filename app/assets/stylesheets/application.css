@@ -57,7 +57,7 @@ h2 { margin-bottom: 0; font-family: Georgia, serif; font-size: 30px; }
 .panel { border: 1px solid var(--ink); background: var(--panel); box-shadow: 7px 7px 0 var(--ink); }
 .smoke-panel { flex: 1.55; padding: 24px; }
 .reluctant-panel { flex: .45; padding: 24px; background: var(--ink); color: var(--paper); }
- .lifestyle-response { margin: 40px 0 0; font-family: Georgia, serif; font-size: clamp(30px, 4vw, 48px); font-style: italic; transition: opacity 180ms ease; }
+ .lifestyle-response { height: 6.5em; margin: 40px 0 0; font-family: Georgia, serif; font-size: clamp(30px, 4vw, 48px); font-style: italic; line-height: 1.05; transition: opacity 180ms ease; }
  .lifestyle-response.is-changing { opacity: 0; }
 
 .brand-controls { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 24px 0; }
@@ -98,6 +98,10 @@ footer nav { display: flex; gap: 16px; }
   .workbench { flex-direction: column; }
   .brand-controls { grid-template-columns: 1fr; }
   .chat-copy { align-items: start; }
+  .chat-copy h2 { display: flex; flex-wrap: wrap; column-gap: .25em; }
+  .chat-copy h2 .chat-heading-lead,
+  .chat-copy h2 .chat-heading-name { white-space: nowrap; }
   .chat-input-row { grid-template-columns: 1fr; }
   .chat-exchange { grid-template-columns: 1fr; gap: 6px; }
+  .lifestyle-response { height: 5.25em; }
 }
