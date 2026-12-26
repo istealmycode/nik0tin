@@ -1,0 +1,108 @@
+class CloudState
+  CATEGORIES = {
+    "loss" => { label: "Loss & absence", icon: "◇" },
+    "regret" => { label: "Regret & guilt", icon: "!" },
+    "loneliness" => { label: "Loneliness & exclusion", icon: "○" },
+    "dread" => { label: "Fear & dread", icon: "△" },
+    "hope" => { label: "Bittersweet hope", icon: "✦" }
+  }.freeze
+
+  MAX_ACTIVE_MODES = 24
+  VISIBLE_MODE_COUNT = 5
+  MAX_DRILL_PATH = 20
+
+  attr_reader :scope, :focused_mode, :active_modes, :drill_path, :generated_at
+
+  def initialize(scope:, focused_mode:, active_modes:, drill_path:, generated_at: nil)
+    @scope = scope
+    @focused_mode = focused_mode
+    @active_modes = active_modes
+    @drill_path = drill_path
+    @generated_at = generated_at
+  end
+
+  def self.initial(scope:)
+    new(scope: scope, focused_mode: nil, active_modes: [], drill_path: [])
+  end
+
+  def self.from_h(hash)
+    values = hash.to_h.transform_keys(&:to_s)
+    new(
+      scope: CloudScope.from_h(values.fetch("scope")),
+      focused_mode: values["focused_mode"] ? CloudMode.from_h(values["focused_mode"]) : nil,
+      active_modes: values.fetch("active_modes").map { |mode| CloudMode.from_h(mode) },
+      drill_path: values.fetch("drill_path"),
+      generated_at: values["generated_at"]
+    )
+  end
+
+  def focus(selected_mode:, related_modes:)
+    existing = active_modes.find { |mode| mode.label.casecmp?(selected_mode.label) }
+    depth = existing ? existing.depth + 1 : selected_mode.depth + 1
+    focused = selected_mode.with(
+      weight: 1.0,
+      depth: depth,
+      source_mode: focused_mode&.label
+    )
+
+    decayed = active_modes.map do |mode|
+      mode.with(weight: mode.weight * 0.72)
+    end
+
+    generated = related_modes.map do |mode|
+      mode.with(weight: 0.78, depth: depth, source_mode: focused.label)
+    end
+
+    modes = ([focused] + generated + decayed).uniq { |mode| mode.label.downcase }
+      .sort_by { |mode| -mode.weight }
+      .first(MAX_ACTIVE_MODES)
+
+    self.class.new(
+      scope: scope,
+      focused_mode: focused,
+      active_modes: modes,
+      drill_path: (drill_path + [focused.label]).last(MAX_DRILL_PATH),
+      generated_at: generated_at
+    )
+  end
+
+  def context_for_prompt
+    return [] unless focused_mode
+
+    active_modes
+      .select { |mode| mode.weight >= 0.35 }
+      .sort_by { |mode| -mode.weight }
+      .first(3)
+      .map do |mode|
+        {
+          label: mode.label,
+          category: CATEGORIES.fetch(mode.category).fetch(:label),
+          weight: mode.weight.round(2)
+        }
+      end
+  end
+
+  def visible_modes
+    active_modes.first(VISIBLE_MODE_COUNT)
+  end
+
+  def with_active_modes(modes)
+    self.class.new(
+      scope: scope,
+      focused_mode: focused_mode,
+      active_modes: modes,
+      drill_path: drill_path,
+      generated_at: Time.current.iso8601
+    )
+  end
+
+  def to_h
+    {
+      "scope" => scope.to_h,
+      "focused_mode" => focused_mode&.to_h,
+      "active_modes" => active_modes.map(&:to_h),
+      "drill_path" => drill_path,
+      "generated_at" => generated_at
+    }
+  end
+end
