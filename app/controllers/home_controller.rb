@@ -45,4 +45,8 @@ class HomeController < ApplicationController
       lifestyle: nik0tin.support_my_lifestyle
     }
   end
+
+  def metrics
+    render json: AnthropicNik0tinService::Client.metrics
+  end
 end

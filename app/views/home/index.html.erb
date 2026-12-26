@@ -2,7 +2,7 @@
   <header class="console-header">
     <div>
       <p class="eyebrow">PERSONA TERMINAL / LIVE</p>
-      <h1>Nik0tin</h1>
+      <h1><%= nik0tin_name %></h1>
     </div>
     <div class="status-chip"><span></span> Operational</div>
   </header>
@@ -56,7 +56,7 @@
   <section class="chat-terminal" aria-label="Talk to Nik0tin">
     <div class="chat-copy">
       <p class="eyebrow">DIRECT TERMINAL</p>
-      <h2>Talk to Nik0tin</h2>
+      <h2>Talk to <%= nik0tin_name %></h2>
     </div>
 
     <%= form_with url: chat_path, method: :post, class: "chat-form", id: "chat-form" do |form| %>
@@ -72,7 +72,7 @@
         <output class="chat-exchange">
           <span>VISITOR</span>
           <p><%= @chat_prompt %></p>
-          <span>NIK0TIN</span>
+          <span><%= nik0tin_name(upcase: true) %></span>
           <p><%= @chat_response %></p>
         </output>
       <% end %>
@@ -82,8 +82,11 @@
   <footer>
     <span>NON-RESTFUL SYSTEM</span>
     <nav aria-label="Nik0tin links">
-      <%= link_to "About Nik0tin", about_path %>
+      <%= link_to about_path do %>
+        About <%= nik0tin_name %>
+      <% end %>
       <a href="/status.json">Status JSON</a>
+      <a href="/metrics.json">Metrics JSON</a>
     </nav>
   </footer>
 </main>

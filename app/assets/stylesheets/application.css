@@ -25,6 +25,19 @@ body {
 .eyebrow { margin: 0 0 8px; }
 h1, h2, p { margin-top: 0; }
 
+.computer-zero { position: relative; display: inline-block; }
+.computer-zero::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 1px;
+  height: 1.15em;
+  background: currentColor;
+  transform: translate(-50%, -50%) rotate(35deg);
+  transform-origin: center;
+}
+
 h1 { margin-bottom: -8px; font-family: Georgia, serif; font-size: clamp(64px, 10vw, 120px); line-height: .8; font-style: italic; }
 h2 { margin-bottom: 0; font-family: Georgia, serif; font-size: 30px; }
 

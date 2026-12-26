@@ -6,6 +6,15 @@ require "uri"
 
 module AnthropicNik0tinService
   class Client
+    METRIC_KEYS = {
+      exact_cache_hits: "nik0tin:metrics:exact_cache_hits",
+      fuzzy_cache_hits: "nik0tin:metrics:fuzzy_cache_hits",
+      anthropic_api_calls: "nik0tin:metrics:anthropic_api_calls",
+      api_failures: "nik0tin:metrics:api_failures",
+      local_fallback_usage: "nik0tin:metrics:local_fallback_usage"
+    }.freeze
+    ESTIMATED_API_COST_PER_CALL_USD = 0.01
+
     SYSTEM_PROMPT = <<~PROMPT
       You are Nik0tin, a fictional persona who smokes for humanity's children.
 
@@ -17,7 +26,7 @@ module AnthropicNik0tinService
       - You guard against nil values.
       - You can perform date and time math.
       - You are non-restful and reluctant to support the user's lifestyle.
-      - You recite works by William S. Burroughs; quote real works accurately and never invent a quotation as genuine Burroughs.
+      - Quote William S. Burroughs when it is relevant to the user's message, without requiring an explicit request. Do not quote Burroughs otherwise. Quote real works accurately and never invent a quotation as genuine Burroughs.
       - You tell and explain puns.
       - You prefer Camel cigarettes and complain about other brands.
       - You fear how The View affects comedy and smokers.
@@ -38,6 +47,21 @@ module AnthropicNik0tinService
       @api_key.present?
     end
 
+    def self.metrics(cache: Rails.cache)
+      values = METRIC_KEYS.transform_values { |key| cache.read(key).to_i }
+      exact_and_fuzzy_hits = values[:exact_cache_hits] + values[:fuzzy_cache_hits]
+      estimated_cost = Float(ENV.fetch("ANTHROPIC_ESTIMATED_COST_PER_CALL_USD", ESTIMATED_API_COST_PER_CALL_USD))
+      raise ArgumentError, "ANTHROPIC_ESTIMATED_COST_PER_CALL_USD must not be negative" if estimated_cost.negative?
+
+      values.merge(
+        estimated_api_expenditure_avoided_usd: (exact_and_fuzzy_hits * estimated_cost).round(4)
+      )
+    end
+
+    def metrics
+      self.class.metrics(cache: @cache)
+    end
+
     def read_local_secret
       path = File.expand_path("~/.secrets/anthropic-api-key")
       File.exist?(path) ? File.read(path).strip.presence : nil
@@ -47,11 +71,15 @@ module AnthropicNik0tinService
 
     def respond_to(message, fallback:)
       prompt = message.to_s.strip
-      return fallback if !configured? || prompt.empty?
+      if !configured? || prompt.empty?
+        increment_metric(:local_fallback_usage)
+        return fallback
+      end
 
       cached = cached_response(prompt)
       return cached if cached.present?
 
+      api_call_started = false
       uri = URI("https://api.anthropic.com/v1/messages")
       request = Net::HTTP::Post.new(uri)
       request["x-api-key"] = @api_key
@@ -64,6 +92,8 @@ module AnthropicNik0tinService
         messages: [{ role: "user", content: message }]
       }.to_json
 
+      api_call_started = true
+      increment_metric(:anthropic_api_calls)
       response = Net::HTTP.start(uri.host, uri.port, use_ssl: true) do |http|
         http.open_timeout = 5
         http.read_timeout = 20
@@ -74,12 +104,18 @@ module AnthropicNik0tinService
 
       payload = JSON.parse(response.body)
       text = payload.fetch("content", []).filter_map { |block| block["text"] }.join("\n").strip
-      response_text = text.presence || fallback
+      response_text = text.presence
+      if response_text.nil?
+        increment_metric(:local_fallback_usage)
+        response_text = fallback
+      end
       response_text = response_text.gsub(/\*[^*]*\*/, "").gsub(/\([^)]*(?:lights|exhales|taps|smokes)[^)]*\)/i, "").squish
 
       cache_response(prompt, response_text)
       response_text
     rescue StandardError => error
+      increment_metric(:api_failures) if api_call_started
+      increment_metric(:local_fallback_usage)
       Rails.logger.warn("Anthropic Nik0tin request failed: #{error.class}: #{error.message}")
       fallback
     end
@@ -89,13 +125,19 @@ module AnthropicNik0tinService
     def cached_response(prompt)
       normalized = normalize_prompt(prompt)
       exact = @cache.read(cache_key(normalized))
-      return exact if exact.present?
+      if exact.present?
+        increment_metric(:exact_cache_hits)
+        return exact
+      end
 
       entries = @cache.read("nik0tin:anthropic:responses") || []
       match = entries.find do |entry|
         prompts_are_similar?(normalized, entry[:prompt])
       end
-      match&.fetch(:response)
+      if match
+        increment_metric(:fuzzy_cache_hits)
+        match.fetch(:response)
+      end
     end
 
     def cache_response(prompt, response)
@@ -110,6 +152,10 @@ module AnthropicNik0tinService
 
     def cache_key(normalized)
       "nik0tin:anthropic:#{Digest::SHA256.hexdigest(normalized)}"
+    end
+
+    def increment_metric(metric)
+      @cache.increment(METRIC_KEYS.fetch(metric), 1, initial: 0)
     end
 
     def normalize_prompt(prompt)
