@@ -48,6 +48,7 @@
 
         if (cloudStage) {
           const categoryIcons = JSON.parse(cloudStage.dataset.categoryIcons);
+          const cloudLegend = cloudStage.querySelector(".cloud-legend");
           let cloudState = JSON.parse(cloudStage.dataset.cloudState);
           let visibleModes = cloudState.active_modes.slice(0, 5);
           let rotationIndex = 0;
@@ -83,6 +84,7 @@
             visibleModes = state.active_modes.slice(0, 5);
             rotationIndex = 0;
             visibleModes.forEach((mode, index) => cloudStage.append(createCloudMode(mode, index)));
+            if (cloudLegend) cloudStage.append(cloudLegend);
 
             if (cloudFocus) {
               cloudFocus.textContent = state.focused_mode

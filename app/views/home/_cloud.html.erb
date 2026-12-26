@@ -21,6 +21,15 @@
         <span><%= mode.label %></span>
       </button>
     <% end %>
+
+    <div class="cloud-legend" aria-label="Category legend">
+      <% CloudState::CATEGORIES.each do |category, details| %>
+        <span class="cloud-legend-item" title="<%= details.fetch(:label) %>">
+          <span class="category-icon" aria-hidden="true"><%= details.fetch(:icon) %></span>
+          <span><%= details.fetch(:label).split.first %></span>
+        </span>
+      <% end %>
+    </div>
   </section>
 
   <p id="cloud-error" class="cloud-error" role="alert"></p>

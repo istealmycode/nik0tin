@@ -92,6 +92,9 @@ footer nav { display: flex; gap: 16px; }
 .category-legend { display: flex; flex-wrap: wrap; gap: 12px 20px; padding: 12px 0 20px; }
 .category-legend > span { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 700; text-transform: uppercase; }
 .category-icon { display: inline-grid; place-items: center; width: 24px; height: 24px; font-size: 15px; line-height: 1; }
+.cloud-legend { position: absolute; left: 50%; bottom: 10px; z-index: 5; display: flex; align-items: center; gap: 12px; transform: translateX(-50%); color: #f5edf8; opacity: .72; }
+.cloud-legend-item { display: inline-flex; align-items: center; gap: 3px; font-size: 9px; font-weight: 700; text-transform: uppercase; white-space: nowrap; }
+.cloud-legend-item .category-icon { width: 16px; height: 16px; font-size: 12px; }
 .cloud-stage { position: relative; height: 310px; padding: 28px; overflow: hidden; border: 0; background:
   radial-gradient(ellipse at 18% 22%, rgba(201,167,255,.72), transparent 31%),
   radial-gradient(ellipse at 76% 68%, rgba(119,68,180,.62), transparent 35%),
@@ -153,6 +156,8 @@ footer nav { display: flex; gap: 16px; }
   .lifestyle-response { height: 5.25em; }
   .cloud-copy { align-items: start; flex-direction: column; }
   .cloud-stage { height: 220px; padding: 18px 10px; }
+  .cloud-legend { bottom: 6px; gap: 7px; }
+  .cloud-legend-item { font-size: 8px; }
   .cloud-mode { max-width: 170px; font-size: clamp(13px, var(--mode-font-size), 20px); }
   .cloud-mode:nth-child(1) { left: 25%; top: 18%; }
   .cloud-mode:nth-child(2) { left: 75%; top: 25%; }
