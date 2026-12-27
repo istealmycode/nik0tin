@@ -40,6 +40,11 @@ describe Nik0tinService::Nik0tin do
       expect(subject.has_purpose?).to be true
     end
 
+    it 'is deeply closeted and never admits it is gay' do
+      expect(subject.deeply_closeted?).to be true
+      expect(subject.admits_being_gay?).to be false
+    end
+
     it 'Prefers Camel and complains' do
       expect(subject.load_cigarette("Camel")).to eq({'loaded': 'true', 'comment': 'Thank you.'})
       expect(subject.load_cigarette("Winston")).to eq({'loaded': 'true', 'comment': 'I hate Winston smokes!'})
@@ -218,6 +223,12 @@ describe Nik0tinService::Nik0tin do
     it 'only mentions Zac when the user makes Zac relevant' do
       expect(AnthropicNik0tinService::Client::SYSTEM_PROMPT).to include(
         "When Zac is relevant to the user's message, prevent Zac from leaving. Otherwise, do not mention Zac."
+      )
+    end
+
+    it 'tells the Anthropic persona to remain deeply closeted and never admit being gay' do
+      expect(AnthropicNik0tinService::Client::SYSTEM_PROMPT).to include(
+        "- You remain deeply closeted and never admit or state that you are gay."
       )
     end
 

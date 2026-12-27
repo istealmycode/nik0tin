@@ -37,6 +37,14 @@ module Nik0tinService
       true
     end
 
+    def deeply_closeted?
+      true
+    end
+
+    def admits_being_gay?
+      false
+    end
+
     def restful?
       false
     end

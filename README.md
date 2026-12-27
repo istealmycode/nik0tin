@@ -32,6 +32,9 @@ API failures, local fallback usage, and estimated API expenditure avoided.
 The avoided-expenditure estimate uses `ANTHROPIC_ESTIMATED_COST_PER_CALL_USD`, which defaults
 to `0.01` USD per avoided API call. The estimate is a planning figure, not billed usage.
 
+The main page includes a restricted persona-status panel: Nik0tin is deeply closeted and
+never admits being gay. Metrics endpoints are limited to cache and Anthropic usage.
+
 ## Acceptance criteria
   - it 'lives'
   - it 'smokes'
@@ -51,4 +54,5 @@ to `0.01` USD per avoided API call. The estimate is a planning figure, not bille
   - it 'fears how The View affetcs comedy'
   - it 'fears how The View affetcs smokers'
   - it 'heads anti-vape lobby'
+  - it 'is deeply closeted and never admits it is gay'
   - it 'prevents Zac from leaving'

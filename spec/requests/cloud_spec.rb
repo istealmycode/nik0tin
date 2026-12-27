@@ -40,4 +40,27 @@ describe "Suffering cloud", type: :request do
       "Grief in the Cereal Aisle"
     )
   end
+
+  it "renders Nik0tin's private persona status on the main page" do
+    get "/"
+
+    expect(response).to have_http_status(:ok)
+    expect(response.body).to include("Persona status / restricted")
+    expect(response.body).to include("Deeply closeted")
+    expect(response.body).not_to include("Never admits being gay")
+  end
+
+  it "keeps persona status off the metrics page and JSON" do
+    get "/metrics"
+
+    expect(response).to have_http_status(:ok)
+    expect(response.body).not_to include("Deeply closeted")
+    expect(response.body).not_to include("Gay status")
+
+    get "/metrics.json"
+
+    expect(response).to have_http_status(:ok)
+    expect(JSON.parse(response.body)).not_to have_key("deeply_closeted")
+    expect(JSON.parse(response.body)).not_to have_key("admits_being_gay")
+  end
 end

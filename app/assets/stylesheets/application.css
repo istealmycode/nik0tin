@@ -49,6 +49,8 @@ h2 { margin-bottom: 0; font-family: Georgia, serif; font-size: 30px; }
 .status-grid article:first-child { padding-left: 0; }
 .status-grid article:last-child { border-right: 0; }
 .status-grid strong { display: block; margin-top: 6px; font-size: 28px; }
+.persona-status { display: flex; align-items: baseline; gap: 16px; border-bottom: 1px solid var(--line); padding: 14px 0; }
+.persona-status strong { font-family: Georgia, serif; font-size: 20px; }
 
 .burroughs-band { width: 100%; min-height: 112px; margin: 20px 0 0; display: flex; align-items: center; justify-content: center; }
  .burroughs-band blockquote { width: 100%; max-width: 900px; margin: 0 auto; text-align: center; font-family: Georgia, serif; font-size: clamp(22px, 3vw, 34px); font-style: italic; line-height: 1.12; }
@@ -143,6 +145,7 @@ footer nav { display: flex; gap: 16px; }
   .status-chip { margin-top: 4px; }
   .status-grid article { padding: 16px 10px; }
   .status-grid strong { font-size: 18px; }
+  .persona-status { align-items: start; flex-direction: column; gap: 6px; }
   .burroughs-band { min-height: 96px; margin: 12px 0; }
   .burroughs-band blockquote { width: 100%; font-size: 22px; }
   .workbench { flex-direction: column; }
