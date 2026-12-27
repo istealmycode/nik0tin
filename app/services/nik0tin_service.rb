@@ -93,10 +93,16 @@ module Nik0tinService
 
     def recites_burroughs
       [
-        "When you cut into the present the future leaks out.",
-        "Language is a virus.",
+        # The Job (1989)
+        "When you cut word lines the future leaks out.",
+        # The Ticket That Exploded (1962)
+        "The word is now a virus.",
+        # The Western Lands (1987), chapter 5
         "Desperation is the raw material of drastic change.",
-        "I have nothing to communicate except a series of accidents."
+        # Naked Lunch (1959)
+        "The face of evil is always the face of total need.",
+        # Spare Ass Annie and Other Tales (1993), track 9
+        "Did I ever tell you about the man that taught his asshole to talk?"
       ].sample
     end
 

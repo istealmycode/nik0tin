@@ -246,10 +246,11 @@ describe Nik0tinService::Nik0tin do
 
     it 'chooses a William S. Burroughs recitation' do
       expect([
-        "When you cut into the present the future leaks out.",
-        "Language is a virus.",
+        "When you cut word lines the future leaks out.",
+        "The word is now a virus.",
         "Desperation is the raw material of drastic change.",
-        "I have nothing to communicate except a series of accidents."
+        "The face of evil is always the face of total need.",
+        "Did I ever tell you about the man that taught his asshole to talk?"
       ]).to include(subject.recites_burroughs)
     end
 
