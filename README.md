@@ -51,8 +51,10 @@ Each non-Camel cigarette load increases the cloud's suffering intensity by one l
 five. Loading Camel resets the cloud to its baseline modes; the selected brand and intensity
 persist for the browser session.
 
-Direct-terminal replies grow grumpier with each suffering level. Anthropic responses are cached
-separately by level so a calmer reply is not reused at a higher intensity.
+The level change is saved immediately, while cloud modes regenerate asynchronously. Direct-terminal
+replies, including local fallbacks when Anthropic is unavailable, grow grumpier with each
+suffering level. Anthropic responses are cached separately by level so a calmer reply is not reused
+at a higher intensity.
 
 ## Acceptance criteria
   - it 'lives'

@@ -66,4 +66,13 @@ describe CloudState do
 
     expect(restored_state.suffering_level).to eq(3)
   end
+
+  it "marks regenerated modes as pending while keeping the new level" do
+    state = described_class.initial(scope: scope).with_suffering_level(level: 4)
+    restored_state = described_class.from_h(state.to_h)
+
+    expect(restored_state.suffering_level).to eq(4)
+    expect(restored_state.modes_pending?).to be(true)
+    expect(restored_state.generated_at).to be_nil
+  end
 end

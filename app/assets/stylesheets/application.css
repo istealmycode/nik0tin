@@ -141,6 +141,7 @@ footer nav { display: flex; gap: 16px; }
 .cloud-mode[data-category="dread"] { color: #d1b7ef; }
 .cloud-mode[data-category="hope"] { color: #d9f1dd; }
 .cloud-error { min-height: 24px; margin: 12px 0 0; color: var(--rust); font-weight: 700; }
+.cloud-status { min-height: 24px; margin: 12px 0 0; color: #563277; font-size: 12px; font-weight: 700; }
 .cloud-path { border-top: 1px solid var(--ink); margin: 24px 0; padding: 24px 0; }
 .cloud-path ol { display: flex; flex-wrap: wrap; gap: 8px 24px; margin: 12px 0 0; padding: 0; list-style-position: inside; }
 .cloud-path li { font-family: Georgia, serif; font-size: 18px; }

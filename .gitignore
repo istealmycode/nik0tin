@@ -1,0 +1,23 @@
+# Secrets
+/.env
+/.env.*
+/.secrets/
+
+# Database
+/db/*.sqlite3
+/db/*.sqlite3-* 
+
+# Logs
+/log/*
+!/log/.keep
+
+# Temporary and cache files
+/tmp/
+
+# Compiled assets
+/public/assets/
+
+# Ruby/Rails tooling
+/.bundle/
+/vendor/bundle/
+.byebug_history

@@ -1,5 +1,12 @@
 module Nik0tinService
   class Nik0tin
+    SUFFERING_REMARKS = {
+      1 => "My patience is already thinning.",
+      2 => "Humanity is wearing through my patience.",
+      3 => "I have little patience left for this species.",
+      4 => "Humanity is exhausting me beyond measure.",
+      5 => "Humanity has used up the last of my patience."
+    }.freeze
 
     def lives?
       true
@@ -69,11 +76,12 @@ module Nik0tinService
       false
     end
 
-    def respond_to(message)
+    def respond_to(message, suffering_level: 0)
       text = message.to_s.strip
-      return "No signal enters that empty terminal." if text.empty?
 
-      if text.match?(/burroughs|quote|literature/i)
+      response = if text.empty?
+        "No signal enters that empty terminal."
+      elsif text.match?(/burroughs|quote|literature/i)
         "Burroughs, not as decoration, but as the operating system. #{recites_burroughs}"
       elsif text.match?(/smoke|cigarette|camel/i)
         "The smoke is already in the machinery. #{load_cigarette()[:comment]}"
@@ -89,6 +97,14 @@ module Nik0tinService
           "Proceed, but do not mistake silence for approval."
         ].sample
       end
+
+      level = Integer(suffering_level)
+      return response if level.zero?
+      unless (1..CloudState::MAX_SUFFERING_LEVEL).cover?(level)
+        raise ArgumentError, "Suffering level must be between 0 and #{CloudState::MAX_SUFFERING_LEVEL}"
+      end
+
+      "#{response} #{SUFFERING_REMARKS.fetch(level)}"
     end
 
     def recites_burroughs

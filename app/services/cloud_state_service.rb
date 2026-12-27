@@ -7,14 +7,24 @@ class CloudStateService
 
   def current
     state = @store.load(scope: @scope)
-    return state if state.generated_at
+    return state if state.generated_at || state.modes_pending?
 
-    modes = @generator.generate_initial_modes
+    modes = @generator.generate_initial_modes(suffering_level: state.suffering_level)
     raise "Cloud agent returned no initial modes" if Array(modes).empty?
 
-    state = state.with_active_modes(normalize_related_modes(modes, "loss"))
-    @store.save(scope: @scope, state: state)
-    state
+    latest_state = @store.load(scope: @scope)
+    return latest_state if latest_state.generated_at || latest_state.modes_pending?
+
+    initialized_state = latest_state.with_active_modes(
+      normalize_related_modes(modes, "loss"),
+      suffering_level: latest_state.suffering_level
+    )
+    @store.save(scope: @scope, state: initialized_state)
+    initialized_state
+  end
+
+  def stored
+    @store.load(scope: @scope)
   end
 
   def context_for_prompt
@@ -27,19 +37,34 @@ class CloudStateService
       raise ArgumentError, "Suffering level must be between 0 and #{CloudState::MAX_SUFFERING_LEVEL}"
     end
 
-    state = current
+    state = @store.load(scope: @scope)
     return state if state.suffering_level == level
+
+    next_state = state.with_suffering_level(level: level)
+    @store.save(scope: @scope, state: next_state)
+    RegenerateCloudModesJob.perform_later(@scope.to_h, level)
+    next_state
+  end
+
+  def regenerate_modes(level:)
+    level = Integer(level)
+    validate_suffering_level!(level)
+    state = @store.load(scope: @scope)
+    return state unless state.suffering_level == level && state.modes_pending?
 
     modes = @generator.generate_initial_modes(suffering_level: level)
     raise "Cloud agent returned no initial modes" if Array(modes).empty?
 
-    next_state = state.with_active_modes(
+    latest_state = @store.load(scope: @scope)
+    return latest_state unless latest_state.suffering_level == level && latest_state.modes_pending?
+
+    regenerated_state = latest_state.with_active_modes(
       normalize_related_modes(modes, "loss"),
       suffering_level: level,
       reset_focus: true
     )
-    @store.save(scope: @scope, state: next_state)
-    next_state
+    @store.save(scope: @scope, state: regenerated_state)
+    regenerated_state
   end
 
   def select(label:, category:)
@@ -89,5 +114,11 @@ class CloudStateService
     return if CloudState::CATEGORIES.key?(category.to_s)
 
     raise ArgumentError, "Unknown suffering category"
+  end
+
+  def validate_suffering_level!(level)
+    return if (0..CloudState::MAX_SUFFERING_LEVEL).cover?(level)
+
+    raise ArgumentError, "Suffering level must be between 0 and #{CloudState::MAX_SUFFERING_LEVEL}"
   end
 end

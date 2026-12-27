@@ -70,6 +70,16 @@ describe Nik0tinService::Nik0tin do
       expect(subject.respond_to("A random thought")).to be_a(String)
     end
 
+    it 'makes local fallback replies grumpier at higher suffering levels' do
+      baseline = subject.respond_to("Hello")
+      level_one = subject.respond_to("Hello", suffering_level: 1)
+      level_five = subject.respond_to("Hello", suffering_level: 5)
+
+      expect(level_one).to end_with("My patience is already thinning.")
+      expect(level_five).to end_with("Humanity has used up the last of my patience.")
+      expect(baseline).not_to include("patience")
+    end
+
     it 'normalizes cached prompts for exact and near-duplicate reuse' do
       cache = ActiveSupport::Cache::MemoryStore.new
       client = AnthropicNik0tinService::Client.new(api_key: "test-key", cache: cache)

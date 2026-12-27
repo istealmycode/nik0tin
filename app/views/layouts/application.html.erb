@@ -17,57 +17,65 @@
         const output = document.querySelector("#cigarette-response");
         const cloudStage = document.querySelector("#cloud-stage");
         let latestLoadRequest = 0;
+        let loadQueue = Promise.resolve();
+        let pendingLoadRequests = 0;
+        let optimisticSufferingLevel = Number(cloudStage?.dataset.sufferingLevel || 0);
 
         document.querySelectorAll(".brand-link").forEach((link) => {
-          link.addEventListener("click", async (event) => {
+          link.addEventListener("click", (event) => {
             event.preventDefault();
 
             const requestId = ++latestLoadRequest;
+            pendingLoadRequests += 1;
             document.querySelectorAll(".brand-link").forEach((item) => item.classList.remove("active"));
             link.classList.add("active");
             output.querySelector("p").textContent = link.dataset.comment;
 
             if (cloudStage) {
-              const currentLevel = Number(cloudStage.dataset.sufferingLevel);
               const maxLevel = Number(cloudStage.dataset.maxSufferingLevel);
-              const nextLevel = link.dataset.brand.toLowerCase() === "camel"
+              optimisticSufferingLevel = link.dataset.brand.toLowerCase() === "camel"
                 ? 0
-                : Math.min(currentLevel + 1, maxLevel);
-              cloudStage.dataset.sufferingLevel = String(nextLevel);
+                : Math.min(optimisticSufferingLevel + 1, maxLevel);
+              cloudStage.dataset.sufferingLevel = String(optimisticSufferingLevel);
             }
 
-            try {
-              const response = await fetch("/load-cigarette", {
-                method: "POST",
-                headers: {
-                  "Accept": "application/json",
-                  "Content-Type": "application/json",
-                  "X-CSRF-Token": csrfToken
-                },
-                body: JSON.stringify({ brand: link.dataset.brand })
-              });
+            loadQueue = loadQueue.then(async () => {
+              try {
+                const response = await fetch("/load-cigarette", {
+                  method: "POST",
+                  headers: {
+                    "Accept": "application/json",
+                    "Content-Type": "application/json",
+                    "X-CSRF-Token": csrfToken
+                  },
+                  body: JSON.stringify({ brand: link.dataset.brand })
+                });
 
-              if (!response.ok) throw new Error(`Pack load request failed (${response.status}).`);
+                if (!response.ok) throw new Error(`Pack load request failed (${response.status}).`);
 
-              const data = await response.json();
-              if (data.loaded !== "true") {
-                if (requestId === latestLoadRequest) {
-                  output.querySelector("p").textContent = data.comment;
+                const data = await response.json();
+                if (data.loaded !== "true") {
+                  if (requestId === latestLoadRequest) {
+                    output.querySelector("p").textContent = data.comment;
+                  }
+                  return;
                 }
-                return;
-              }
 
-              if (requestId === latestLoadRequest) {
-                document.dispatchEvent(new CustomEvent("nik0tin:cloud-state", {
-                  detail: data.cloud_state
-                }));
+                if (requestId === latestLoadRequest) {
+                  optimisticSufferingLevel = data.cloud_state.suffering_level;
+                  document.dispatchEvent(new CustomEvent("nik0tin:cloud-state", {
+                    detail: data.cloud_state
+                  }));
+                }
+              } catch (error) {
+                console.error("Could not confirm pack load.", error);
+                if (requestId === latestLoadRequest) {
+                  output.querySelector("p").textContent = "No confirmation came back. The pack may still have loaded; refresh to check.";
+                }
+              } finally {
+                pendingLoadRequests -= 1;
               }
-            } catch (error) {
-              console.error("Could not confirm pack load.", error);
-              if (requestId === latestLoadRequest) {
-                output.querySelector("p").textContent = "No confirmation came back. The pack may still have loaded; refresh to check.";
-              }
-            }
+            });
           });
         });
 
@@ -89,9 +97,46 @@
           let visibleModes = cloudState.active_modes.slice(0, 5);
           let rotationIndex = 0;
           let rotationTimeouts = [];
+          let cloudPollTimeout = null;
+          const cloudStatus = document.querySelector("#cloud-status");
           const clearRotationTimeouts = () => {
             rotationTimeouts.forEach((timeout) => window.clearTimeout(timeout));
             rotationTimeouts = [];
+          };
+          const clearCloudPollTimeout = () => {
+            window.clearTimeout(cloudPollTimeout);
+            cloudPollTimeout = null;
+          };
+          const scheduleCloudPoll = () => {
+            clearCloudPollTimeout();
+            if (!cloudState.modes_pending || document.hidden) return;
+
+            cloudPollTimeout = window.setTimeout(async () => {
+              cloudPollTimeout = null;
+              if (pendingLoadRequests > 0) {
+                scheduleCloudPoll();
+                return;
+              }
+
+              try {
+                const response = await fetch("/cloud/state", {
+                  headers: { "Accept": "application/json" }
+                });
+                if (!response.ok) throw new Error(`Cloud state request failed (${response.status}).`);
+
+                const state = await response.json();
+                if (state.suffering_level !== cloudState.suffering_level || !state.modes_pending) {
+                  optimisticSufferingLevel = state.suffering_level;
+                  renderCloud(state);
+                  return;
+                }
+              } catch (error) {
+                console.error("Could not refresh cloud state.", error);
+                if (cloudStatus) cloudStatus.textContent = "Cloud update status unavailable; still checking.";
+              }
+
+              scheduleCloudPoll();
+            }, 1200);
           };
           const scheduleRotationTimeout = (callback, delay) => {
             const timeout = window.setTimeout(() => {
@@ -146,6 +191,12 @@
             cloudStage.replaceChildren();
             if (sufferingTint) cloudStage.append(sufferingTint);
             cloudStage.dataset.sufferingLevel = String(state.suffering_level);
+            if (cloudStatus) {
+              cloudStatus.textContent = state.modes_pending
+                ? "Suffering shifted. The cloud is recalibrating."
+                : "";
+            }
+            scheduleCloudPoll();
             visibleModes = state.active_modes.slice(0, 5);
             rotationIndex = 0;
             visibleModes.forEach((mode, index) => cloudStage.append(createCloudMode(mode, index)));
@@ -211,6 +262,7 @@
           document.addEventListener("visibilitychange", () => {
             if (document.hidden) {
               clearRotationTimeouts();
+              clearCloudPollTimeout();
               return;
             }
 

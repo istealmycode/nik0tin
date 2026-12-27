@@ -15,7 +15,10 @@ class HomeController < ApplicationController
     @load_result = @nik0tin.load_cigarette(@brand)
     @cloud_state = cloud_state_service.current
     @chat_prompt = params[:message].to_s.strip
-    fallback = @nik0tin.respond_to(@chat_prompt)
+    fallback = @nik0tin.respond_to(
+      @chat_prompt,
+      suffering_level: @cloud_state.suffering_level
+    )
     anthropic = AnthropicNik0tinService::Client.new
     @chat_response = anthropic.respond_to(
       @chat_prompt,
@@ -34,7 +37,7 @@ class HomeController < ApplicationController
     nik0tin = Nik0tinService::Nik0tin.new
     brand = params[:brand].presence || "Camel"
     result = nik0tin.load_cigarette(brand)
-    current_suffering_level = cloud_state_service.current.suffering_level
+    current_suffering_level = cloud_state_service.stored.suffering_level
     next_suffering_level = if brand.casecmp?("Camel")
       0
     else
@@ -80,6 +83,10 @@ class HomeController < ApplicationController
     render json: state.to_h
   rescue ArgumentError, ActionController::ParameterMissing => error
     render json: { error: error.message }, status: :unprocessable_entity
+  end
+
+  def cloud_state
+    render json: cloud_state_service.stored.to_h
   end
 
   private

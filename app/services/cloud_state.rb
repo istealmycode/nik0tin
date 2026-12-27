@@ -14,13 +14,14 @@ class CloudState
 
   attr_reader :scope, :focused_mode, :active_modes, :drill_path, :generated_at, :suffering_level
 
-  def initialize(scope:, focused_mode:, active_modes:, drill_path:, generated_at: nil, suffering_level: 0)
+  def initialize(scope:, focused_mode:, active_modes:, drill_path:, generated_at: nil, suffering_level: 0, modes_pending: false)
     @scope = scope
     @focused_mode = focused_mode
     @active_modes = active_modes
     @drill_path = drill_path
     @generated_at = generated_at
     @suffering_level = suffering_level
+    @modes_pending = modes_pending
   end
 
   def self.initial(scope:)
@@ -35,7 +36,8 @@ class CloudState
       active_modes: values.fetch("active_modes").map { |mode| CloudMode.from_h(mode) },
       drill_path: values.fetch("drill_path"),
       generated_at: values["generated_at"],
-      suffering_level: values.fetch("suffering_level", 0)
+      suffering_level: values.fetch("suffering_level", 0),
+      modes_pending: values.fetch("modes_pending", false)
     )
   end
 
@@ -66,7 +68,8 @@ class CloudState
       active_modes: modes,
       drill_path: (drill_path + [focused.label]).last(MAX_DRILL_PATH),
       generated_at: generated_at,
-      suffering_level: suffering_level
+      suffering_level: suffering_level,
+      modes_pending: modes_pending?
     )
   end
 
@@ -90,6 +93,22 @@ class CloudState
     active_modes.first(VISIBLE_MODE_COUNT)
   end
 
+  def modes_pending?
+    @modes_pending
+  end
+
+  def with_suffering_level(level:)
+    self.class.new(
+      scope: scope,
+      focused_mode: nil,
+      active_modes: active_modes,
+      drill_path: [],
+      generated_at: generated_at,
+      suffering_level: level,
+      modes_pending: true
+    )
+  end
+
   def with_active_modes(modes, suffering_level: self.suffering_level, reset_focus: false)
     self.class.new(
       scope: scope,
@@ -97,7 +116,8 @@ class CloudState
       active_modes: modes,
       drill_path: reset_focus ? [] : drill_path,
       generated_at: Time.current.iso8601,
-      suffering_level: suffering_level
+      suffering_level: suffering_level,
+      modes_pending: false
     )
   end
 
@@ -108,7 +128,8 @@ class CloudState
       "active_modes" => active_modes.map(&:to_h),
       "drill_path" => drill_path,
       "generated_at" => generated_at,
-      "suffering_level" => suffering_level
+      "suffering_level" => suffering_level,
+      "modes_pending" => modes_pending?
     }
   end
 end

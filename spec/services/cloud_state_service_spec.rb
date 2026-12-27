@@ -7,6 +7,10 @@ describe CloudStateService do
   let(:generator) { double("generator") }
   let(:service) { described_class.new(store: store, generator: generator, scope: scope) }
 
+  before do
+    allow(RegenerateCloudModesJob).to receive(:perform_later)
+  end
+
   it "generates and caches initial modes through the agent" do
     allow(generator).to receive(:generate_initial_modes).and_return([
       { label: "A New Suffering Mode", category: "loss" }
@@ -46,13 +50,20 @@ describe CloudStateService do
     expect(generator).to receive(:generate_initial_modes).with(suffering_level: 3).and_return([
       { label: "A Darker Suffering Mode", category: "loss" }
     ])
+    expect(RegenerateCloudModesJob).to receive(:perform_later).with(scope.to_h, 3)
 
-    state = service.update_suffering_level(level: 3)
+    pending_state = service.update_suffering_level(level: 3)
 
-    expect(state.suffering_level).to eq(3)
-    expect(state.active_modes.first.label).to eq("A Darker Suffering Mode")
-    expect(state.focused_mode).to be_nil
-    expect(state.drill_path).to be_empty
+    expect(pending_state.suffering_level).to eq(3)
+    expect(pending_state.modes_pending?).to be(true)
+    expect(pending_state.active_modes.first.label).to eq("A New Suffering Mode")
+    expect(pending_state.focused_mode).to be_nil
+    expect(pending_state.drill_path).to be_empty
+
+    regenerated_state = service.regenerate_modes(level: 3)
+
+    expect(regenerated_state.active_modes.first.label).to eq("A Darker Suffering Mode")
+    expect(regenerated_state.modes_pending?).to be(false)
     expect(service.current.suffering_level).to eq(3)
   end
 
@@ -67,6 +78,18 @@ describe CloudStateService do
     service.update_suffering_level(level: 2)
 
     service.select(label: "A Suffering Mode", category: "loss")
+  end
+
+  it "ignores stale regeneration jobs after the suffering level changes" do
+    allow(RegenerateCloudModesJob).to receive(:perform_later)
+    service.update_suffering_level(level: 1)
+    service.update_suffering_level(level: 2)
+    expect(generator).not_to receive(:generate_initial_modes)
+
+    state = service.regenerate_modes(level: 1)
+
+    expect(state.suffering_level).to eq(2)
+    expect(state.modes_pending?).to be(true)
   end
 
   it "caps suffering intensity at its supported range" do

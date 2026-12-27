@@ -13,6 +13,7 @@ describe "Suffering cloud", type: :request do
     allow(generator).to receive(:generate_related_modes).and_return([
       { label: "Missing a Familiar Voice", category: "loss" }
     ])
+    allow(RegenerateCloudModesJob).to receive(:perform_later)
   end
 
   it "renders the cloud pane on the main page" do
@@ -41,6 +42,19 @@ describe "Suffering cloud", type: :request do
     )
   end
 
+  it "returns a pack load before generating cloud modes" do
+    expect(generator).not_to receive(:generate_initial_modes)
+    expect(RegenerateCloudModesJob).to receive(:perform_later).with(kind_of(Hash), 1)
+
+    post "/load-cigarette", params: { brand: "Winston" }, as: :json
+
+    expect(response).to have_http_status(:ok)
+    expect(JSON.parse(response.body).fetch("cloud_state")).to include(
+      "suffering_level" => 1,
+      "modes_pending" => true
+    )
+  end
+
   it "renders Nik0tin's private persona status on the main page" do
     get "/"
 
@@ -65,16 +79,24 @@ describe "Suffering cloud", type: :request do
   end
 
   it "deepens cloud suffering with each non-Camel load and resets it with Camel" do
+    get "/"
+    baseline_label = "Suffering Level 0"
+    expect(generator).not_to receive(:generate_initial_modes)
+    expect(RegenerateCloudModesJob).to receive(:perform_later)
+      .with(kind_of(Hash), anything)
+      .exactly(6).times
+
     post "/load-cigarette", params: { brand: "Winston" }, as: :json
     first_state = JSON.parse(response.body).fetch("cloud_state")
     expect(first_state.fetch("suffering_level")).to eq(1)
-    expect(first_state.fetch("active_modes").first.fetch("label")).to eq("Suffering Level 1")
+    expect(first_state.fetch("modes_pending")).to be(true)
+    expect(first_state.fetch("active_modes").first.fetch("label")).to eq(baseline_label)
 
     post "/load-cigarette", params: { brand: "Lucky Strike" }, as: :json
     second_state = JSON.parse(response.body).fetch("cloud_state")
     expect(second_state.fetch("scope")).to eq(first_state.fetch("scope"))
     expect(second_state.fetch("suffering_level")).to eq(2)
-    expect(second_state.fetch("active_modes").first.fetch("label")).to eq("Suffering Level 2")
+    expect(second_state.fetch("active_modes").first.fetch("label")).to eq(baseline_label)
 
     4.times { post "/load-cigarette", params: { brand: "Winston" }, as: :json }
     max_state = JSON.parse(response.body).fetch("cloud_state")
@@ -83,7 +105,8 @@ describe "Suffering cloud", type: :request do
     post "/load-cigarette", params: { brand: "Camel" }, as: :json
     reset_state = JSON.parse(response.body).fetch("cloud_state")
     expect(reset_state.fetch("suffering_level")).to eq(0)
-    expect(reset_state.fetch("active_modes").first.fetch("label")).to eq("Suffering Level 0")
+    expect(reset_state.fetch("modes_pending")).to be(true)
+    expect(reset_state.fetch("active_modes").first.fetch("label")).to eq(baseline_label)
   end
 
   it "passes the current suffering level into direct-terminal responses" do
@@ -92,7 +115,7 @@ describe "Suffering cloud", type: :request do
     allow(AnthropicNik0tinService::Client).to receive(:new).and_return(terminal)
     expect(terminal).to receive(:respond_to).with(
       "Hello",
-      fallback: anything,
+      fallback: a_string_ending_with("My patience is already thinning."),
       cloud_context: [],
       suffering_level: 1
     ).and_return("The answer is less patient.")
@@ -101,5 +124,19 @@ describe "Suffering cloud", type: :request do
 
     expect(response).to have_http_status(:ok)
     expect(JSON.parse(response.body).fetch("response")).to eq("The answer is less patient.")
+  end
+
+  it "returns the stored cloud state for asynchronous regeneration polling" do
+    post "/load-cigarette", params: { brand: "Winston" }, as: :json
+    expected_scope = JSON.parse(response.body).fetch("cloud_state").fetch("scope")
+
+    get "/cloud/state", as: :json
+
+    expect(response).to have_http_status(:ok)
+    expect(JSON.parse(response.body)).to include(
+      "scope" => expected_scope,
+      "suffering_level" => 1,
+      "modes_pending" => true
+    )
   end
 end
