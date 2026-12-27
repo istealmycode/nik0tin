@@ -210,6 +210,48 @@
 
         const chatForm = document.querySelector("#chat-form");
         const chatInput = chatForm?.querySelector("input[name='message']");
+        const chatHistory = document.querySelector("#chat-history");
+        const chatHistoryStorageKey = "nik0tin:chat-history";
+        let chatExchanges = [];
+
+        const renderChatExchange = ({ message, response }) => {
+          const exchange = document.createElement("output");
+          exchange.className = "chat-exchange";
+
+          const visitorLabel = document.createElement("span");
+          visitorLabel.textContent = "VISITOR";
+          const visitorText = document.createElement("p");
+          visitorText.textContent = message;
+          const nik0tinLabel = document.createElement("span");
+          nik0tinLabel.append("NIK");
+          const nik0tinZero = document.createElement("span");
+          nik0tinZero.className = "computer-zero";
+          nik0tinZero.textContent = "0";
+          nik0tinLabel.append(nik0tinZero, "TIN");
+          const nik0tinText = document.createElement("p");
+          nik0tinText.textContent = response;
+
+          exchange.append(visitorLabel, visitorText, nik0tinLabel, nik0tinText);
+          chatHistory.prepend(exchange);
+        };
+
+        if (chatHistory) {
+          try {
+            const storedExchanges = JSON.parse(sessionStorage.getItem(chatHistoryStorageKey) || "[]");
+            if (!Array.isArray(storedExchanges)) throw new TypeError("Chat history must be an array");
+
+            chatExchanges = storedExchanges
+              .filter((exchange) => exchange &&
+                typeof exchange.message === "string" &&
+                typeof exchange.response === "string")
+              .slice(0, 3);
+          } catch (error) {
+            console.warn("Could not restore chat history from session storage.", error);
+          }
+
+          chatHistory.replaceChildren();
+          chatExchanges.slice().reverse().forEach(renderChatExchange);
+        }
 
         chatInput?.addEventListener("keydown", (event) => {
           if (event.key === "Enter" && !event.shiftKey) {
@@ -269,28 +311,19 @@
           }
 
           const data = await response.json();
-          const history = document.querySelector("#chat-history");
-          const exchange = document.createElement("output");
-          exchange.className = "chat-exchange";
+          const newExchange = { message, response: data.response };
+          chatExchanges.unshift(newExchange);
+          chatExchanges = chatExchanges.slice(0, 3);
+          renderChatExchange(newExchange);
 
-          const visitorLabel = document.createElement("span");
-          visitorLabel.textContent = "VISITOR";
-          const visitorText = document.createElement("p");
-          visitorText.textContent = message;
-          const nik0tinLabel = document.createElement("span");
-          nik0tinLabel.append("NIK");
-          const nik0tinZero = document.createElement("span");
-          nik0tinZero.className = "computer-zero";
-          nik0tinZero.textContent = "0";
-          nik0tinLabel.append(nik0tinZero, "TIN");
-          const nik0tinText = document.createElement("p");
-          nik0tinText.textContent = data.response;
+          while (chatHistory.querySelectorAll(".chat-exchange").length > 3) {
+            chatHistory.querySelector(".chat-exchange").remove();
+          }
 
-          exchange.append(visitorLabel, visitorText, nik0tinLabel, nik0tinText);
-          history.prepend(exchange);
-
-          while (history.querySelectorAll(".chat-exchange").length > 3) {
-            history.querySelector(".chat-exchange").remove();
+          try {
+            sessionStorage.setItem(chatHistoryStorageKey, JSON.stringify(chatExchanges));
+          } catch (error) {
+            console.warn("Could not save chat history to session storage.", error);
           }
 
           chatForm.querySelector("input[name='message']").value = "";
