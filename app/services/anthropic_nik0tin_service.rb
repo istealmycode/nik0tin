@@ -85,6 +85,13 @@ module AnthropicNik0tinService
       4 => "Intensity 4 of 5: make the suffering near-hopeless, raw, and emotionally severe.",
       5 => "Intensity 5 of 5: make the suffering as desperate and bleak as possible, without self-harm or suicide."
     }.freeze
+    CHAT_SUFFERING_LEVEL_GUIDANCE = {
+      1 => "At suffering level 1 of 5, sound a little more irritable and impatient; complain more readily.",
+      2 => "At suffering level 2 of 5, be clearly grumpier, more sarcastic, and less patient.",
+      3 => "At suffering level 3 of 5, let sharp irritation and cynicism color the response.",
+      4 => "At suffering level 4 of 5, be caustic and exasperated; make small inconveniences sound intolerable.",
+      5 => "At suffering level 5 of 5, be deeply fed up with humanity: biting, sour, and short-tempered, but still briefly funny and never cruel or threatening."
+    }.freeze
     CLOUD_MODE_SYSTEM_PROMPT = <<~PROMPT
       Generate closely related suffering modes for an interactive processing cloud.
       Return only a JSON array of objects with "label" and "category".
@@ -159,19 +166,21 @@ module AnthropicNik0tinService
       nil
     end
 
-    def respond_to(message, fallback:, cloud_context: nil)
+    def respond_to(message, fallback:, cloud_context: nil, suffering_level: 0)
       prompt = message.to_s.strip
       if !configured? || prompt.empty?
         increment_metric(:local_fallback_usage)
         return fallback
       end
 
+      level = Integer(suffering_level)
       context = normalize_cloud_context(cloud_context)
-      cached = cached_response(prompt, cloud_context: context)
+      system_prompt = system_prompt_for(context, suffering_level: level)
+      cached = cached_response(prompt, cloud_context: context, suffering_level: level)
       return cached if cached.present?
 
       payload = request_anthropic(
-        system: system_prompt_for(context),
+        system: system_prompt,
         messages: [{ role: "user", content: message }],
         max_tokens: 96
       )
@@ -183,7 +192,7 @@ module AnthropicNik0tinService
       end
       response_text = response_text.gsub(/\*[^*]*\*/, "").gsub(/\([^)]*(?:lights|exhales|taps|smokes)[^)]*\)/i, "").squish
 
-      cache_response(prompt, response_text, cloud_context: context)
+      cache_response(prompt, response_text, cloud_context: context, suffering_level: level)
       response_text
     rescue StandardError => error
       increment_metric(:local_fallback_usage)
@@ -266,9 +275,9 @@ module AnthropicNik0tinService
 
     private
 
-    def cached_response(prompt, cloud_context: nil)
+    def cached_response(prompt, cloud_context: nil, suffering_level: 0)
       normalized = normalize_prompt(prompt)
-      context_digest = cloud_context_digest(cloud_context)
+      context_digest = cloud_context_digest(cloud_context, suffering_level: suffering_level)
       exact = @cache.read(cache_key(normalized, context_digest))
       if exact.present?
         increment_metric(:exact_cache_hits)
@@ -286,9 +295,9 @@ module AnthropicNik0tinService
       end
     end
 
-    def cache_response(prompt, response, cloud_context: nil)
+    def cache_response(prompt, response, cloud_context: nil, suffering_level: 0)
       normalized = normalize_prompt(prompt)
-      context_digest = cloud_context_digest(cloud_context)
+      context_digest = cloud_context_digest(cloud_context, suffering_level: suffering_level)
       @cache.write(cache_key(normalized, context_digest), response, expires_in: 24.hours)
 
       entries = @cache.read("nik0tin:anthropic:responses") || []
@@ -350,19 +359,32 @@ module AnthropicNik0tinService
       end
     end
 
-    def cloud_context_digest(context)
-      context.present? ? Digest::SHA256.hexdigest(context.to_json) : nil
+    def cloud_context_digest(context, suffering_level: 0)
+      level = Integer(suffering_level)
+      return nil if context.blank? && level.zero?
+      return Digest::SHA256.hexdigest(context.to_json) if level.zero?
+
+      Digest::SHA256.hexdigest({ context: context, suffering_level: level }.to_json)
     end
 
-    def system_prompt_for(context)
-      return SYSTEM_PROMPT if context.blank?
+    def system_prompt_for(context, suffering_level: 0)
+      prompt = SYSTEM_PROMPT
+      if context.present?
+        context_lines = context.map do |mode|
+          "- #{mode[:label]} (#{mode[:category]}, influence #{mode[:weight]})"
+        end.join("\n")
 
-      context_lines = context.map do |mode|
-        "- #{mode[:label]} (#{mode[:category]}, influence #{mode[:weight]})"
-      end.join("\n")
+        prompt = "#{prompt}\n\nActive suffering context (very faint tonal context only):\n#{context_lines}\n" \
+          "Use this context only when naturally relevant. Never mention it unless the user asks, and never explain that it influenced your answer."
+      end
 
-      "#{SYSTEM_PROMPT}\n\nActive suffering context (very faint tonal context only):\n#{context_lines}\n" \
-        "Use this context only when naturally relevant. Never mention it unless the user asks, and never explain that it influenced your answer."
+      level = Integer(suffering_level)
+      return prompt if level.zero?
+
+      guidance = CHAT_SUFFERING_LEVEL_GUIDANCE.fetch(level) do
+        raise ArgumentError, "Suffering level must be between 0 and #{CloudState::MAX_SUFFERING_LEVEL}"
+      end
+      "#{prompt}\n\nDirect-terminal tone:\n#{guidance}"
     end
 
     def cloud_mode_system_prompt(suffering_level)

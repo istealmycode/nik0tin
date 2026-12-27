@@ -85,4 +85,21 @@ describe "Suffering cloud", type: :request do
     expect(reset_state.fetch("suffering_level")).to eq(0)
     expect(reset_state.fetch("active_modes").first.fetch("label")).to eq("Suffering Level 0")
   end
+
+  it "passes the current suffering level into direct-terminal responses" do
+    post "/load-cigarette", params: { brand: "Winston" }, as: :json
+    terminal = double("Anthropic terminal")
+    allow(AnthropicNik0tinService::Client).to receive(:new).and_return(terminal)
+    expect(terminal).to receive(:respond_to).with(
+      "Hello",
+      fallback: anything,
+      cloud_context: [],
+      suffering_level: 1
+    ).and_return("The answer is less patient.")
+
+    post "/chat", params: { message: "Hello" }, as: :json
+
+    expect(response).to have_http_status(:ok)
+    expect(JSON.parse(response.body).fetch("response")).to eq("The answer is less patient.")
+  end
 end

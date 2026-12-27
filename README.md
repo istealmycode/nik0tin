@@ -51,6 +51,9 @@ Each non-Camel cigarette load increases the cloud's suffering intensity by one l
 five. Loading Camel resets the cloud to its baseline modes; the selected brand and intensity
 persist for the browser session.
 
+Direct-terminal replies grow grumpier with each suffering level. Anthropic responses are cached
+separately by level so a calmer reply is not reused at a higher intensity.
+
 ## Acceptance criteria
   - it 'lives'
   - it 'smokes'
@@ -73,3 +76,4 @@ persist for the browser session.
   - it 'prevents Zac from leaving'
   - it 'is deeply closeted and never admits it is gay'
   - it 'deepens suffering with each non-Camel load and resets it with Camel'
+  - it 'gets grumpier in the direct terminal as suffering intensifies'

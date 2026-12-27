@@ -20,7 +20,8 @@ class HomeController < ApplicationController
     @chat_response = anthropic.respond_to(
       @chat_prompt,
       fallback: fallback,
-      cloud_context: cloud_state_service.context_for_prompt
+      cloud_context: @cloud_state.context_for_prompt,
+      suffering_level: @cloud_state.suffering_level
     )
 
     respond_to do |format|

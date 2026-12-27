@@ -117,6 +117,28 @@ describe Nik0tinService::Nik0tin do
       expect(prompt).to include("Use this context only when naturally relevant")
     end
 
+    it 'makes direct-terminal responses grumpier as suffering intensifies' do
+      client = AnthropicNik0tinService::Client.new(api_key: "test-key")
+
+      mild_prompt = client.send(:system_prompt_for, [], suffering_level: 1)
+      severe_prompt = client.send(:system_prompt_for, [], suffering_level: 5)
+
+      expect(mild_prompt).to include("a little more irritable and impatient")
+      expect(severe_prompt).to include("deeply fed up with humanity")
+      expect(client.send(:system_prompt_for, [])).not_to include("Direct-terminal tone")
+    end
+
+    it 'keeps direct-terminal cached answers separate by suffering level' do
+      client = AnthropicNik0tinService::Client.new(
+        api_key: "test-key",
+        cache: ActiveSupport::Cache::MemoryStore.new
+      )
+      client.send(:cache_response, "Hello", "Grumpy answer", suffering_level: 3)
+
+      expect(client.send(:cached_response, "Hello", suffering_level: 2)).to be_nil
+      expect(client.send(:cached_response, "Hello", suffering_level: 3)).to eq("Grumpy answer")
+    end
+
     it 'tracks exact and fuzzy cache hits and avoided API expenditure' do
       cache = ActiveSupport::Cache::MemoryStore.new
       client = AnthropicNik0tinService::Client.new(api_key: "test-key", cache: cache)
