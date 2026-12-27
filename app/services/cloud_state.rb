@@ -10,15 +10,17 @@ class CloudState
   MAX_ACTIVE_MODES = 24
   VISIBLE_MODE_COUNT = 5
   MAX_DRILL_PATH = 20
+  MAX_SUFFERING_LEVEL = 5
 
-  attr_reader :scope, :focused_mode, :active_modes, :drill_path, :generated_at
+  attr_reader :scope, :focused_mode, :active_modes, :drill_path, :generated_at, :suffering_level
 
-  def initialize(scope:, focused_mode:, active_modes:, drill_path:, generated_at: nil)
+  def initialize(scope:, focused_mode:, active_modes:, drill_path:, generated_at: nil, suffering_level: 0)
     @scope = scope
     @focused_mode = focused_mode
     @active_modes = active_modes
     @drill_path = drill_path
     @generated_at = generated_at
+    @suffering_level = suffering_level
   end
 
   def self.initial(scope:)
@@ -32,7 +34,8 @@ class CloudState
       focused_mode: values["focused_mode"] ? CloudMode.from_h(values["focused_mode"]) : nil,
       active_modes: values.fetch("active_modes").map { |mode| CloudMode.from_h(mode) },
       drill_path: values.fetch("drill_path"),
-      generated_at: values["generated_at"]
+      generated_at: values["generated_at"],
+      suffering_level: values.fetch("suffering_level", 0)
     )
   end
 
@@ -62,7 +65,8 @@ class CloudState
       focused_mode: focused,
       active_modes: modes,
       drill_path: (drill_path + [focused.label]).last(MAX_DRILL_PATH),
-      generated_at: generated_at
+      generated_at: generated_at,
+      suffering_level: suffering_level
     )
   end
 
@@ -86,13 +90,14 @@ class CloudState
     active_modes.first(VISIBLE_MODE_COUNT)
   end
 
-  def with_active_modes(modes)
+  def with_active_modes(modes, suffering_level: self.suffering_level, reset_focus: false)
     self.class.new(
       scope: scope,
-      focused_mode: focused_mode,
+      focused_mode: reset_focus ? nil : focused_mode,
       active_modes: modes,
-      drill_path: drill_path,
-      generated_at: Time.current.iso8601
+      drill_path: reset_focus ? [] : drill_path,
+      generated_at: Time.current.iso8601,
+      suffering_level: suffering_level
     )
   end
 
@@ -102,7 +107,8 @@ class CloudState
       "focused_mode" => focused_mode&.to_h,
       "active_modes" => active_modes.map(&:to_h),
       "drill_path" => drill_path,
-      "generated_at" => generated_at
+      "generated_at" => generated_at,
+      "suffering_level" => suffering_level
     }
   end
 end

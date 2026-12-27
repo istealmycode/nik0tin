@@ -8,6 +8,7 @@ describe CloudState do
 
     expect(state.active_modes).to be_empty
     expect(state.generated_at).to be_nil
+    expect(state.suffering_level).to eq(0)
   end
 
   it "shows only five modes before rotation" do
@@ -53,5 +54,16 @@ describe CloudState do
     expect(context.length).to eq(3)
     expect(context.first[:label]).to eq(selected.label)
     expect(context.first[:category]).to eq("Loss & absence")
+  end
+
+  it "preserves suffering level when focusing a mode and serializes it" do
+    state = described_class.initial(scope: scope).with_active_modes(
+      [CloudMode.new(label: "A Mode", category: "loss", weight: 0.5, depth: 0)],
+      suffering_level: 3
+    )
+
+    restored_state = described_class.from_h(state.to_h)
+
+    expect(restored_state.suffering_level).to eq(3)
   end
 end

@@ -21,6 +21,27 @@ class CloudStateService
     current.context_for_prompt
   end
 
+  def update_suffering_level(level:)
+    level = Integer(level)
+    unless (0..CloudState::MAX_SUFFERING_LEVEL).cover?(level)
+      raise ArgumentError, "Suffering level must be between 0 and #{CloudState::MAX_SUFFERING_LEVEL}"
+    end
+
+    state = current
+    return state if state.suffering_level == level
+
+    modes = @generator.generate_initial_modes(suffering_level: level)
+    raise "Cloud agent returned no initial modes" if Array(modes).empty?
+
+    next_state = state.with_active_modes(
+      normalize_related_modes(modes, "loss"),
+      suffering_level: level,
+      reset_focus: true
+    )
+    @store.save(scope: @scope, state: next_state)
+    next_state
+  end
+
   def select(label:, category:)
     validate_category!(category)
     label = label.to_s.strip
@@ -37,7 +58,8 @@ class CloudStateService
 
     related = @generator.generate_related_modes(
       focus: selected,
-      active_modes: state.active_modes
+      active_modes: state.active_modes,
+      suffering_level: state.suffering_level
     )
 
     next_state = state.focus(

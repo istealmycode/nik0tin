@@ -35,6 +35,22 @@ to `0.01` USD per avoided API call. The estimate is a planning figure, not bille
 The main page includes a restricted persona-status panel: Nik0tin is deeply closeted and
 never admits being gay. Metrics endpoints are limited to cache and Anthropic usage.
 
+## Suffering cloud
+
+`GET /cloud` presents the session-scoped suffering cloud. Selecting a mode drills into that
+mode, updates the active categories and weights, and uses Anthropic to generate related modes.
+
+The cloud state is stored in Rails cache under the browser session scope. The
+`CloudStateStore` interface is intentionally separate from the domain/service logic so a
+database-backed shared cloud can replace the session store later without changing the UI.
+
+The strongest three active modes are passed to chat as faint tonal context. They are ignored
+unless naturally relevant and are never explained as an influence on the response.
+
+Each non-Camel cigarette load increases the cloud's suffering intensity by one level, up to
+five. Loading Camel resets the cloud to its baseline modes; the selected brand and intensity
+persist for the browser session.
+
 ## Acceptance criteria
   - it 'lives'
   - it 'smokes'
@@ -54,5 +70,6 @@ never admits being gay. Metrics endpoints are limited to cache and Anthropic usa
   - it 'fears how The View affetcs comedy'
   - it 'fears how The View affetcs smokers'
   - it 'heads anti-vape lobby'
-  - it 'is deeply closeted and never admits it is gay'
   - it 'prevents Zac from leaving'
+  - it 'is deeply closeted and never admits it is gay'
+  - it 'deepens suffering with each non-Camel load and resets it with Camel'

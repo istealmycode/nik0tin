@@ -211,6 +211,40 @@ describe Nik0tinService::Nik0tin do
       expect(client.metrics[:local_fallback_usage]).to eq(1)
     end
 
+    it 'makes fallback suffering modes darker at higher intensity levels' do
+      client = AnthropicNik0tinService::Client.new(api_key: "test-key")
+      allow(client).to receive(:configured?).and_return(false)
+
+      modes = client.generate_initial_modes(suffering_level: 5)
+
+      expect(modes.length).to eq(24)
+      expect(modes.first[:label]).to eq("No Love Remains")
+    end
+
+    it 'passes suffering intensity to initial and related mode generation prompts' do
+      cache = ActiveSupport::Cache::MemoryStore.new
+      client = AnthropicNik0tinService::Client.new(api_key: "test-key", cache: cache)
+      initial_modes = Array.new(24) do |index|
+        "{\"label\":\"Suffering Mode #{index}\",\"category\":\"loss\"}"
+      end.join(",")
+      related_modes = Array.new(6) do |index|
+        "{\"label\":\"Related Mode #{index}\",\"category\":\"loss\"}"
+      end.join(",")
+      prompts = []
+      allow(client).to receive(:request_anthropic) do |system:, **|
+        prompts << system
+        text = system.include?("Intensity 4 of 5") ? initial_modes : related_modes
+        { "content" => [{ "text" => "[#{text}]" }] }
+      end
+      focus = CloudMode.new(label: "A Suffering Mode", category: "loss", weight: 1.0, depth: 1)
+
+      client.generate_initial_modes(suffering_level: 4)
+      client.generate_related_modes(focus: focus, active_modes: [focus], suffering_level: 2)
+
+      expect(prompts.first).to include("Intensity 4 of 5")
+      expect(prompts.last).to include("Intensity 2 of 5")
+    end
+
     it 'tells the Anthropic persona to ignore pronouns and assume he/him or she/her' do
       expect(AnthropicNik0tinService::Client::SYSTEM_PROMPT).to include(
         "Ignore pronouns in the user's message. Assume he/him or she/her indiscriminately"

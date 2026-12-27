@@ -35,6 +35,46 @@ describe CloudStateService do
     expect(state.active_modes.map(&:label)).to include("Missing a Familiar Voice")
   end
 
+  it "regenerates the cloud at a new suffering level and clears its drill focus" do
+    allow(generator).to receive(:generate_initial_modes).and_return([
+      { label: "A New Suffering Mode", category: "loss" }
+    ])
+    allow(generator).to receive(:generate_related_modes).and_return([
+      { label: "A Related Mode", category: "loss" }
+    ])
+    service.select(label: "A New Suffering Mode", category: "loss")
+    expect(generator).to receive(:generate_initial_modes).with(suffering_level: 3).and_return([
+      { label: "A Darker Suffering Mode", category: "loss" }
+    ])
+
+    state = service.update_suffering_level(level: 3)
+
+    expect(state.suffering_level).to eq(3)
+    expect(state.active_modes.first.label).to eq("A Darker Suffering Mode")
+    expect(state.focused_mode).to be_nil
+    expect(state.drill_path).to be_empty
+    expect(service.current.suffering_level).to eq(3)
+  end
+
+  it "passes the active suffering level into related-mode generation" do
+    allow(generator).to receive(:generate_initial_modes).and_return([
+      { label: "A Suffering Mode", category: "loss" }
+    ])
+    allow(generator).to receive(:generate_related_modes) do |**arguments|
+      expect(arguments[:suffering_level]).to eq(2)
+      [{ label: "A Related Mode", category: "loss" }]
+    end
+    service.update_suffering_level(level: 2)
+
+    service.select(label: "A Suffering Mode", category: "loss")
+  end
+
+  it "caps suffering intensity at its supported range" do
+    expect {
+      service.update_suffering_level(level: 6)
+    }.to raise_error(ArgumentError, "Suffering level must be between 0 and 5")
+  end
+
   it "rejects unknown categories" do
     expect {
       service.select(label: "A suffering mode", category: "unknown")

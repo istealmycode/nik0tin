@@ -4,13 +4,18 @@
     class="cloud-stage"
     aria-label="Active suffering modes"
     aria-busy="false"
+    data-suffering-level="<%= @cloud_state.suffering_level %>"
+    data-max-suffering-level="<%= CloudState::MAX_SUFFERING_LEVEL %>"
     data-cloud-state="<%= h @cloud_state.to_h.to_json %>"
     data-category-icons="<%= h CloudState::CATEGORIES.transform_values { |details| details[:icon] }.to_json %>"
   >
+    <div class="cloud-suffering-tint" aria-hidden="true"></div>
     <% @cloud_state.visible_modes.each_with_index do |mode, index| %>
       <% cloud_positions = [["25%", "20%"], ["75%", "20%"], ["50%", "50%"], ["25%", "80%"], ["75%", "80%"]] %>
-      <% float_x = rand(-5.0..5.0).round(2) %>
-      <% float_y = rand(-5.0..5.0).round(2) %>
+      <% float_x = rand(-22.0..22.0).round(2) %>
+      <% float_y = rand(-16.0..16.0).round(2) %>
+      <% mode_duration = rand(18.0..32.0).round(2) %>
+      <% glow_delay = rand(-6.0..0.0).round(2) %>
       <button
         type="button"
         class="cloud-mode <%= "is-focused" if @cloud_state.focused_mode&.label == mode.label %>"
@@ -19,7 +24,7 @@
         data-weight="<%= mode.weight %>"
         data-position="<%= index %>"
         aria-label="<%= mode.label %>, <%= CloudState::CATEGORIES.fetch(mode.category).fetch(:label) %>"
-        style="left:<%= cloud_positions[index][0] %>;top:<%= cloud_positions[index][1] %>;--mode-opacity:<%= 0.45 + (mode.weight * 0.55) %>;--mode-font-size:<%= 14 + (mode.weight * 12) %>px;--mode-delay:<%= index * -2.3 %>s;--float-x-start:<%= -float_x %>px;--float-x-end:<%= float_x %>px;--float-y-start:<%= -float_y %>px;--float-y-end:<%= float_y %>px;"
+        style="left:<%= cloud_positions[index][0] %>;top:<%= cloud_positions[index][1] %>;--mode-opacity:<%= 0.45 + (mode.weight * 0.55) %>;--mode-font-size:<%= 14 + (mode.weight * 12) %>px;--mode-delay:<%= index * -2.3 %>s;--mode-duration:<%= mode_duration %>s;--glow-delay:<%= glow_delay %>s;--float-x-start:<%= -float_x %>px;--float-x-end:<%= float_x %>px;--float-y-start:<%= -float_y %>px;--float-y-end:<%= float_y %>px;"
       >
         <span class="category-icon" aria-hidden="true"><%= CloudState::CATEGORIES.fetch(mode.category).fetch(:icon) %></span>
         <span><%= mode.label %></span>

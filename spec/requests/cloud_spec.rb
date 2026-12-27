@@ -7,9 +7,9 @@ describe "Suffering cloud", type: :request do
   before do
     allow(Rails).to receive(:cache).and_return(cache)
     allow(AnthropicNik0tinService::Client).to receive(:new).and_return(generator)
-    allow(generator).to receive(:generate_initial_modes).and_return([
-      { label: "A New Suffering Mode", category: "loss" }
-    ])
+    allow(generator).to receive(:generate_initial_modes) do |suffering_level: 0|
+      [{ label: "Suffering Level #{suffering_level}", category: "loss" }]
+    end
     allow(generator).to receive(:generate_related_modes).and_return([
       { label: "Missing a Familiar Voice", category: "loss" }
     ])
@@ -62,5 +62,27 @@ describe "Suffering cloud", type: :request do
     expect(response).to have_http_status(:ok)
     expect(JSON.parse(response.body)).not_to have_key("deeply_closeted")
     expect(JSON.parse(response.body)).not_to have_key("admits_being_gay")
+  end
+
+  it "deepens cloud suffering with each non-Camel load and resets it with Camel" do
+    post "/load-cigarette", params: { brand: "Winston" }, as: :json
+    first_state = JSON.parse(response.body).fetch("cloud_state")
+    expect(first_state.fetch("suffering_level")).to eq(1)
+    expect(first_state.fetch("active_modes").first.fetch("label")).to eq("Suffering Level 1")
+
+    post "/load-cigarette", params: { brand: "Lucky Strike" }, as: :json
+    second_state = JSON.parse(response.body).fetch("cloud_state")
+    expect(second_state.fetch("scope")).to eq(first_state.fetch("scope"))
+    expect(second_state.fetch("suffering_level")).to eq(2)
+    expect(second_state.fetch("active_modes").first.fetch("label")).to eq("Suffering Level 2")
+
+    4.times { post "/load-cigarette", params: { brand: "Winston" }, as: :json }
+    max_state = JSON.parse(response.body).fetch("cloud_state")
+    expect(max_state.fetch("suffering_level")).to eq(5)
+
+    post "/load-cigarette", params: { brand: "Camel" }, as: :json
+    reset_state = JSON.parse(response.body).fetch("cloud_state")
+    expect(reset_state.fetch("suffering_level")).to eq(0)
+    expect(reset_state.fetch("active_modes").first.fetch("label")).to eq("Suffering Level 0")
   end
 end

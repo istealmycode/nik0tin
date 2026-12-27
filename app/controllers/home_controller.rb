@@ -1,7 +1,7 @@
 class HomeController < ApplicationController
   def index
     @nik0tin = Nik0tinService::Nik0tin.new
-    @brand = params[:brand].presence || "Camel"
+    @brand = session[:brand].presence || params[:brand].presence || "Camel"
     @load_result = @nik0tin.load_cigarette(@brand)
     @cloud_state = cloud_state_service.current
   end
@@ -11,7 +11,7 @@ class HomeController < ApplicationController
 
   def chat
     @nik0tin = Nik0tinService::Nik0tin.new
-    @brand = params[:brand].presence || "Camel"
+    @brand = session[:brand].presence || params[:brand].presence || "Camel"
     @load_result = @nik0tin.load_cigarette(@brand)
     @cloud_state = cloud_state_service.current
     @chat_prompt = params[:message].to_s.strip
@@ -31,12 +31,22 @@ class HomeController < ApplicationController
 
   def load_cigarette
     nik0tin = Nik0tinService::Nik0tin.new
-    result = nik0tin.load_cigarette(params[:brand].presence || "Camel")
+    brand = params[:brand].presence || "Camel"
+    result = nik0tin.load_cigarette(brand)
+    current_suffering_level = cloud_state_service.current.suffering_level
+    next_suffering_level = if brand.casecmp?("Camel")
+      0
+    else
+      [current_suffering_level + 1, CloudState::MAX_SUFFERING_LEVEL].min
+    end
+    cloud_state = cloud_state_service.update_suffering_level(level: next_suffering_level)
+    session[:brand] = brand
 
     render json: {
-      brand: params[:brand].presence || "Camel",
+      brand: brand,
       loaded: result[:loaded],
-      comment: result[:comment]
+      comment: result[:comment],
+      cloud_state: cloud_state.to_h
     }
   end
 
@@ -74,10 +84,11 @@ class HomeController < ApplicationController
   private
 
   def cloud_state_service
+    scope_id = session[:nik0tin_cloud_scope_id] ||= SecureRandom.hex(16)
     @cloud_state_service ||= CloudStateService.new(
       store: CloudStateStore::SessionStore.new,
       generator: AnthropicNik0tinService::Client.new,
-      scope: CloudScope.new(type: "session", id: session.id.to_s)
+      scope: CloudScope.new(type: "session", id: scope_id)
     )
   end
 end

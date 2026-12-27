@@ -41,6 +41,50 @@ module AnthropicNik0tinService
       ["Longing for Voice", "loss"],
       ["Door Stayed Closed", "regret"]
     ].freeze
+    FALLBACK_INTENSE_MODES = {
+      1 => [
+        ["Unreturned Love", "loss"],
+        ["No One Returns", "loneliness"],
+        ["Waiting for Answer", "dread"],
+        ["Old Shame Returns", "regret"],
+        ["False Mercy", "hope"]
+      ],
+      2 => [
+        ["Love Rejected", "loss"],
+        ["Left Without Witness", "loneliness"],
+        ["Silence Means No", "dread"],
+        ["Nothing Forgiven", "regret"],
+        ["Last Flicker Gone", "hope"]
+      ],
+      3 => [
+        ["Love Never Chosen", "loss"],
+        ["Everyone Leaves", "loneliness"],
+        ["The Worst Arrives", "dread"],
+        ["Regret Eats Through", "regret"],
+        ["Mercy Was False", "hope"]
+      ],
+      4 => [
+        ["Love Turns to Ash", "loss"],
+        ["Alone Without End", "loneliness"],
+        ["Every Answer No", "dread"],
+        ["Nothing Can Be Undone", "regret"],
+        ["Last Mercy Gone", "hope"]
+      ],
+      5 => [
+        ["No Love Remains", "loss"],
+        ["No One Stays", "loneliness"],
+        ["No Escape", "dread"],
+        ["No Past Redeemed", "regret"],
+        ["Nothing Left Believed", "hope"]
+      ]
+    }.freeze
+    SUFFERING_LEVEL_GUIDANCE = {
+      1 => "Intensity 1 of 5: make the suffering noticeably more bleak and isolating than baseline.",
+      2 => "Intensity 2 of 5: deepen the rejection, absence, and sense of being left behind.",
+      3 => "Intensity 3 of 5: make the suffering stark, lonely, and difficult to escape.",
+      4 => "Intensity 4 of 5: make the suffering near-hopeless, raw, and emotionally severe.",
+      5 => "Intensity 5 of 5: make the suffering as desperate and bleak as possible, without self-harm or suicide."
+    }.freeze
     CLOUD_MODE_SYSTEM_PROMPT = <<~PROMPT
       Generate closely related suffering modes for an interactive processing cloud.
       Return only a JSON array of objects with "label" and "category".
@@ -147,14 +191,14 @@ module AnthropicNik0tinService
       fallback
     end
 
-    def generate_related_modes(focus:, active_modes:)
+    def generate_related_modes(focus:, active_modes:, suffering_level: 0)
       unless configured?
         increment_metric(:local_fallback_usage)
-        return fallback_related_modes(focus.category)
+        return fallback_related_modes(focus.category, suffering_level: suffering_level)
       end
 
       payload = request_anthropic(
-        system: CLOUD_MODE_SYSTEM_PROMPT,
+        system: cloud_mode_system_prompt(suffering_level),
         messages: [{
           role: "user",
           content: {
@@ -178,21 +222,21 @@ module AnthropicNik0tinService
       return valid if valid.size >= 6
 
       increment_metric(:local_fallback_usage)
-      fallback_related_modes(focus.category)
+      fallback_related_modes(focus.category, suffering_level: suffering_level)
     rescue StandardError => error
       increment_metric(:local_fallback_usage)
       Rails.logger.warn("Anthropic cloud mode request failed: #{error.class}: #{error.message}")
-      fallback_related_modes(focus.category)
+      fallback_related_modes(focus.category, suffering_level: suffering_level)
     end
 
-    def generate_initial_modes
+    def generate_initial_modes(suffering_level: 0)
       unless configured?
         increment_metric(:local_fallback_usage)
-        return fallback_initial_modes
+        return fallback_initial_modes(suffering_level: suffering_level)
       end
 
       payload = request_anthropic(
-        system: INITIAL_CLOUD_MODE_SYSTEM_PROMPT,
+        system: initial_cloud_mode_system_prompt(suffering_level),
         messages: [{
           role: "user",
           content: "Generate 24 varied suffering modes. Return only the JSON array."
@@ -213,11 +257,11 @@ module AnthropicNik0tinService
       return valid if valid.size >= 24
 
       increment_metric(:local_fallback_usage)
-      fallback_initial_modes
+      fallback_initial_modes(suffering_level: suffering_level)
     rescue StandardError => error
       increment_metric(:local_fallback_usage)
       Rails.logger.warn("Anthropic initial cloud mode request failed: #{error.class}: #{error.message}")
-      fallback_initial_modes
+      fallback_initial_modes(suffering_level: suffering_level)
     end
 
     private
@@ -321,7 +365,30 @@ module AnthropicNik0tinService
         "Use this context only when naturally relevant. Never mention it unless the user asks, and never explain that it influenced your answer."
     end
 
-    def fallback_related_modes(category)
+    def cloud_mode_system_prompt(suffering_level)
+      guidance = suffering_level_guidance(suffering_level)
+      return CLOUD_MODE_SYSTEM_PROMPT if guidance.blank?
+
+      "#{CLOUD_MODE_SYSTEM_PROMPT}\n#{guidance}"
+    end
+
+    def initial_cloud_mode_system_prompt(suffering_level)
+      guidance = suffering_level_guidance(suffering_level)
+      return INITIAL_CLOUD_MODE_SYSTEM_PROMPT if guidance.blank?
+
+      "#{INITIAL_CLOUD_MODE_SYSTEM_PROMPT}\n#{guidance}"
+    end
+
+    def suffering_level_guidance(suffering_level)
+      level = Integer(suffering_level)
+      return "" if level.zero?
+
+      SUFFERING_LEVEL_GUIDANCE.fetch(level) do
+        raise ArgumentError, "Suffering level must be between 0 and #{CloudState::MAX_SUFFERING_LEVEL}"
+      end
+    end
+
+    def fallback_related_modes(category, suffering_level: 0)
       modes = {
         "loss" => ["Missing Familiar Voice", "Homesick for What", "Watching Time Remove"],
         "regret" => ["Unsent Apology", "Rehearing Old Words", "Relieved, Then Guilty"],
@@ -330,11 +397,22 @@ module AnthropicNik0tinService
         "hope" => ["Love Without Return", "Secretly Dreading", "No Certainty Left"]
       }.fetch(category, ["Still Processing", "Waiting for Answer", "Trying to Understand"])
 
+      if suffering_level.positive?
+        darker_mode = FALLBACK_INTENSE_MODES.fetch(suffering_level).find { |_, mode_category| mode_category == category }
+        modes = [darker_mode.first, *modes] if darker_mode
+      end
+
       modes.map { |label| { label: label, category: category } }
     end
 
-    def fallback_initial_modes
-      FALLBACK_INITIAL_MODES.map do |label, category|
+    def fallback_initial_modes(suffering_level: 0)
+      modes = FALLBACK_INITIAL_MODES
+      if suffering_level.positive?
+        darker_modes = FALLBACK_INTENSE_MODES.fetch(suffering_level)
+        modes = darker_modes + (modes - darker_modes)
+      end
+
+      modes.first(24).map do |label, category|
         { label: label, category: category }
       end
     end

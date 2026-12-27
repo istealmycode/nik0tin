@@ -42,12 +42,11 @@
 
       <div class="brand-controls" aria-label="Cigarette brand">
         <% ["Camel", "Winston", "Lucky Strike"].each do |brand| %>
-          <%= link_to brand, root_path(brand: brand), class: ("brand-link #{("active" if @brand == brand)}"), data: { brand: brand } %>
+          <%= link_to brand, root_path(brand: brand), class: ("brand-link #{("active" if @brand == brand)}"), data: { brand: brand, comment: @nik0tin.load_cigarette(brand)[:comment] } %>
         <% end %>
       </div>
 
-      <output class="response" id="cigarette-response">
-        <span><%= @load_result[:loaded] == "true" ? "LOADED" : "PENDING" %></span>
+      <output class="response" id="cigarette-response" aria-busy="false">
         <p><%= @load_result[:comment] %></p>
       </output>
     </div>
