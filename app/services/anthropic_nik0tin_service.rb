@@ -237,6 +237,12 @@ module AnthropicNik0tinService
       cached = cached_response(prompt, suffering_level: level)
       return forget_names(cached, prompt) if cached.present?
 
+      worn_out = saved_terms { ChatReply.worn_out(prompt, level) }
+      if worn_out
+        system_prompt += "\n\nYou have already answered this question with: #{worn_out.to_json}\n" \
+          "Give a clearly different answer now: a new angle, new images, and a new opening. Do not mention the earlier answer."
+      end
+
       payload = request_anthropic(
         system: system_prompt,
         messages: [{ role: "user", content: prompt }],
@@ -449,23 +455,17 @@ module AnthropicNik0tinService
     def cached_response(prompt, suffering_level: 0)
       return unless ChatReply.safe?(prompt)
 
-      normalized = cache_prompt(prompt)
       saved_terms do
-        replies = ChatReply.reusable(suffering_level)
-        exact = replies.where(prompt: normalized).last
-        match = exact || replies.order(id: :desc).limit(ChatReply::MOST_COMPARED).find do |reply|
-          # Christina must not get the reply written for Christine.
-          ChatReply.names_in(normalized) == ChatReply.names_in(reply.prompt) && prompts_are_similar?(normalized, reply.prompt)
-        end
+        match = ChatReply.reusable(suffering_level).where(prompt: QuestionKey.for(prompt)).last
         next unless match&.claim
 
-        increment_metric(exact ? :exact_cache_hits : :fuzzy_cache_hits)
+        increment_metric(match.wording == QuestionKey.wording(prompt) ? :exact_cache_hits : :fuzzy_cache_hits)
         "#{REPEAT_OPENERS.fetch(Integer(suffering_level)).sample} #{match.response}"
       end
     end
 
     def cache_response(prompt, response, suffering_level: 0)
-      saved_terms { ChatReply.store(prompt, cache_prompt(prompt), suffering_level, response) }
+      saved_terms { ChatReply.store(prompt, suffering_level, response) }
     end
 
     def increment_metric(metric)
@@ -624,63 +624,6 @@ module AnthropicNik0tinService
         label.split.length <= 3 &&
         label !~ POSITIVE_CLOUD_WORD_PATTERN &&
         label !~ SELF_HARM_CLOUD_WORD_PATTERN
-    end
-
-    # A prompt made only of filler words must keep them, or it would match every other one.
-    def cache_prompt(prompt)
-      normalize_prompt(prompt).presence || prompt.to_s.downcase.squish
-    end
-
-    def normalize_prompt(prompt)
-      words = prompt.to_s.downcase.gsub(/[^a-z0-9\s]/, " ").split
-      stop_words = %w[a an the to of for in on and or can could would please tell me about what is are do you]
-      words.reject { |word| stop_words.include?(word) }.join(" ").squish
-    end
-
-    def prompts_are_similar?(left, right)
-      return true if left == right
-
-      left = normalize_for_similarity(left)
-      right = normalize_for_similarity(right)
-      return false if left.blank? || right.blank?
-      return true if left == right
-
-      left_terms = left.split.to_set
-      right_terms = right.split.to_set
-      overlap = (left_terms & right_terms).size.to_f / (left_terms | right_terms).size
-      return true if overlap >= 0.82
-
-      longer = [left.length, right.length].max
-      # A few edits turn one short word into another, such as "smoke" into "vape".
-      return false if longer < 12
-
-      distance_limit = longer <= 40 ? 4 : 8
-      # Comparing two long messages letter by letter is slow; the word overlap above is enough for those.
-      return false if longer > 120 || (left.length - right.length).abs > distance_limit
-
-      levenshtein_distance(left, right) <= distance_limit
-    end
-
-    def normalize_for_similarity(prompt)
-      normalize_prompt(prompt).split.reject { |word| %w[how does].include?(word) }.join(" ").squish
-    end
-
-    def levenshtein_distance(left, right)
-      previous = (0..right.length).to_a
-
-      left.each_char.with_index(1) do |left_char, left_index|
-        current = [left_index]
-        right.each_char.with_index(1) do |right_char, right_index|
-          current[right_index] = [
-            current[right_index - 1] + 1,
-            previous[right_index] + 1,
-            previous[right_index - 1] + (left_char == right_char ? 0 : 1)
-          ].min
-        end
-        previous = current
-      end
-
-      previous.last
     end
   end
 end

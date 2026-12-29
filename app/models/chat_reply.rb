@@ -1,9 +1,8 @@
 # A question someone asked Nik0tin and what he said, so that repeats get the original answer back.
 # Shared by every visitor and kept on disk, so only messages that are plainly harmless are saved.
 class ChatReply < ApplicationRecord
-  MAX_REUSES = 5
+  MAX_REUSES = 3
   KEPT_FOR = 30.days
-  MOST_COMPARED = 500
   LONGEST_SAVED = 25 # words
   SAFE_WORDS = Rails.root.join("config/chat_safe_words.txt").readlines.grep_v(/\A#/).flat_map(&:split).to_set.freeze
   NAMES_BY_PRONOUN = Rails.root.join("config/chat_first_names.txt").read.gsub(/^#.*/, "").scan(/\[(\w+)\]([^\[]+)/)
@@ -55,16 +54,18 @@ class ChatReply < ApplicationRecord
     message.to_s.scan(/[[:alpha:]]+/).map(&:downcase).uniq.select { |word| FIRST_NAMES.include?(word) && !listed?(word) }.map(&:capitalize)
   end
 
-  def self.names_in(prompt)
-    prompt.split.select { |word| FIRST_NAMES.include?(word) }.sort
-  end
-
-  # The only way in. Takes the message as typed, because the shortened prompt hides capitals and symbols.
-  def self.store(message, prompt, level, response)
+  # The only way in. Takes the message as typed, because the question key hides capitals and symbols.
+  def self.store(message, level, response)
+    prompt = QuestionKey.for(message)
     where(suffering_level: level, prompt: prompt).or(where(reuses: MAX_REUSES..)).or(where(created_at: ...KEPT_FOR.ago)).delete_all
     return unless safe?(message) && !response.match?(RISKY_REPLY_PATTERN)
 
-    create!(prompt: prompt, suffering_level: level, response: response)
+    create!(prompt: prompt, wording: QuestionKey.wording(message), suffering_level: level, response: response)
+  end
+
+  # The reply that has just been used up, so the next one can be different.
+  def self.worn_out(message, level)
+    where(suffering_level: level, prompt: QuestionKey.for(message), reuses: MAX_REUSES..).last&.response
   end
 
   # Takes one reuse. False when simultaneous visitors have already used up the last one.

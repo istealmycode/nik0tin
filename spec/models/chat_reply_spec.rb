@@ -17,14 +17,15 @@ describe ChatReply do
     client.respond_to(message, fallback: "Canned", suffering_level: level, cloud_context: cloud)
   end
 
-  it "repeats the original answer five times, then asks Claude again" do
+  it "repeats the original answer three times, then asks Claude for something new" do
     expect(ask("Why do you smoke?")).to eq("Answer 1.")
     openers = AnthropicNik0tinService::Client::REPEAT_OPENERS[0]
-    5.times { expect(openers.map { |opener| "#{opener} Answer 1." }).to include(ask("why do you smoke")) }
+    3.times { expect(openers.map { |opener| "#{opener} Answer 1." }).to include(ask("why do you smoke")) }
 
     expect(ask("Why do you smoke?")).to eq("Answer 2.")
     expect(ask("Why do you smoke?")).to end_with(" Answer 2.")
     expect(described_class.count).to eq(1)
+    expect(client).to have_received(:call_anthropic).with(hash_including(system: include("Answer 1.", "clearly different"))).once
   end
 
   it "recognizes a question whatever cloud is on screen, but not at another suffering level" do

@@ -45,8 +45,8 @@ same database. Locally that is `db/development.sqlite3`
 (default `/var/data`, Render's persistent disk), and migrations run when the server starts. 
 
 First names a visitor types are swapped for a deliberately wrong pronoun when a reply is shown.
-Chat questions and replies are saved there too, per suffering level. A repeated or very similar question
-gets the original reply back with "asked and answered" in front, up to five times, and then Claude is
+Chat questions and replies are saved there too, per suffering level. A repeated or reworded question
+(matched by meaningful words in `QuestionKey`, so opposites never match) gets the original reply back with "asked and answered" in front, up to three times, and then Claude is
 asked afresh, and unused ones expire after 30 days. A message is only saved when every word is listed in
 `config/chat_safe_words.txt` or is a single first name, so full names, credentials, numbers, and anything else personal are refused by default.
 

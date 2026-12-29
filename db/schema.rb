@@ -10,13 +10,14 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[7.1].define(version: 2026_12_29_233000) do
+ActiveRecord::Schema[7.1].define(version: 2026_12_29_234500) do
   create_table "chat_replies", force: :cascade do |t|
     t.string "prompt", null: false
     t.integer "suffering_level", null: false
     t.text "response", null: false
     t.integer "reuses", default: 0, null: false
     t.datetime "created_at", null: false
+    t.string "wording"
     t.index ["suffering_level", "prompt"], name: "index_chat_replies_on_suffering_level_and_prompt"
   end
 
