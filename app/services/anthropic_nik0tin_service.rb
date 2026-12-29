@@ -93,7 +93,9 @@ module AnthropicNik0tinService
       5 => "At suffering level 5 of 5, be deeply fed up with humanity: biting, sour, and short-tempered, but still briefly funny and never cruel or threatening."
     }.freeze
     CLOUD_MODE_SYSTEM_PROMPT = <<~PROMPT
-      Generate closely related suffering modes for an interactive processing cloud.
+      Generate exactly 12 suffering modes for an interactive processing cloud. The user has drilled down into the focused mode.
+      Every label must be a deeper, more specific facet, cause, or consequence of the focused mode itself, so all 12 clearly belong to it.
+      The drill path lists the modes they came through. Go deeper than it, and never repeat a label from the path or the active modes.
       Return only a JSON array of objects with "label" and "category".
       Use exactly one of these categories: loss, regret, loneliness, dread, hope.
       Each label must be at most 3 words, concrete, evocative, and unvarnished.
@@ -260,7 +262,7 @@ module AnthropicNik0tinService
       fallback
     end
 
-    def generate_related_modes(focus:, active_modes:, suffering_level: 0)
+    def generate_related_modes(focus:, active_modes:, drill_path: [], suffering_level: 0)
       unless configured?
         increment_metric(:local_fallback_usage)
         return fallback_related_modes(focus.category, suffering_level: suffering_level)
@@ -272,10 +274,11 @@ module AnthropicNik0tinService
           role: "user",
           content: {
             focus: focus.to_h,
-            active_modes: active_modes.map(&:to_h)
+            drill_path: drill_path,
+            active_modes: active_modes.map(&:label)
           }.to_json
         }],
-        max_tokens: 256
+        max_tokens: 1024
       )
       text = payload.fetch("content", []).filter_map { |block| block["text"] }.join("\n").strip
       modes = parse_json(text)
@@ -310,7 +313,7 @@ module AnthropicNik0tinService
           role: "user",
           content: "Generate 24 varied suffering modes. Return only the JSON array."
         }],
-        max_tokens: 512
+        max_tokens: 1536
       )
       text = payload.fetch("content", []).filter_map { |block| block["text"] }.join("\n").strip
       modes = parse_json(text)
@@ -323,7 +326,8 @@ module AnthropicNik0tinService
 
         { label: label, category: category }
       end
-      return valid if valid.size >= 24
+      # A few rejected labels should not throw away the whole set.
+      return valid if valid.size >= 12
 
       increment_metric(:local_fallback_usage)
       fallback_initial_modes(suffering_level: suffering_level)
@@ -483,6 +487,10 @@ module AnthropicNik0tinService
         darker_mode = FALLBACK_INTENSE_MODES.fetch(suffering_level).find { |_, mode_category| mode_category == category }
         modes = [darker_mode.first, *modes] if darker_mode
       end
+
+      same_category = [*FALLBACK_INITIAL_MODES, *FALLBACK_INTENSE_MODES.values.flatten(1)]
+        .filter_map { |label, mode_category| label if mode_category == category }
+      modes = (modes + same_category.shuffle).uniq.first(12)
 
       modes.map { |label| { label: label, category: category } }
     end

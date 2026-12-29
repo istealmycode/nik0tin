@@ -253,6 +253,16 @@ describe Nik0tinService::Nik0tin do
       expect(modes.first[:label]).to eq("Suffering Mode 0")
     end
 
+    it 'keeps the valid initial modes when a few labels are rejected' do
+      client = AnthropicNik0tinService::Client.new(api_key: "test-key", cache: ActiveSupport::Cache::MemoryStore.new)
+      labels = Array.new(20) { |index| "Suffering Mode #{index}" } + ["This Label Is Too Long", "Hopeful Morning"]
+      allow(client).to receive(:request_anthropic).and_return(
+        "content" => [{ "text" => labels.map { |label| { label: label, category: "loss" } }.to_json }]
+      )
+
+      expect(client.generate_initial_modes.map { |mode| mode[:label] }).to eq(labels.first(20))
+    end
+
     it 'uses fallback initial suffering modes when Anthropic cannot be reached' do
       cache = ActiveSupport::Cache::MemoryStore.new
       client = AnthropicNik0tinService::Client.new(api_key: "test-key", cache: cache)

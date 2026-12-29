@@ -94,8 +94,10 @@
             ["75%", "80%"]
           ];
           let cloudState = JSON.parse(cloudStage.dataset.cloudState);
-          let visibleModes = cloudState.active_modes.slice(0, 5);
-          let rotationIndex = 0;
+          // The focused mode is pinned in the corner, so related modes use the other four places.
+          let firstPosition = 0;
+          let floatingModes = [];
+          let nextModeIndex = 0;
           let rotationTimeouts = [];
           let cloudPollTimeout = null;
           const cloudStatus = document.querySelector("#cloud-status");
@@ -150,7 +152,6 @@
             const button = document.createElement("button");
             button.type = "button";
             button.className = "cloud-mode";
-            if (cloudState.focused_mode?.label === mode.label) button.classList.add("is-focused");
             button.dataset.label = mode.label;
             button.dataset.category = mode.category;
             button.dataset.weight = mode.weight;
@@ -180,8 +181,22 @@
             const label = document.createElement("span");
             label.textContent = mode.label;
             button.append(icon, label);
-            button.addEventListener("click", () => selectCloudMode(mode));
+            button.addEventListener("click", () => selectCloudMode(mode, button));
             return button;
+          };
+
+          const createPinnedMode = (mode) => {
+            const pinned = document.createElement("div");
+            pinned.className = "cloud-mode is-focused is-pinned";
+            pinned.dataset.category = mode.category;
+            const icon = document.createElement("span");
+            icon.className = "category-icon";
+            icon.setAttribute("aria-hidden", "true");
+            icon.textContent = categoryIcons[mode.category];
+            const label = document.createElement("span");
+            label.textContent = mode.label;
+            pinned.append(icon, label);
+            return pinned;
           };
 
           const renderCloud = (state) => {
@@ -197,9 +212,14 @@
                 : "";
             }
             scheduleCloudPoll();
-            visibleModes = state.active_modes.slice(0, 5);
-            rotationIndex = 0;
-            visibleModes.forEach((mode, index) => cloudStage.append(createCloudMode(mode, index)));
+            const focused = state.focused_mode;
+            firstPosition = focused ? 1 : 0;
+            floatingModes = state.active_modes.filter((mode) => mode.label !== focused?.label);
+            nextModeIndex = cloudPositions.length - firstPosition;
+            if (focused) cloudStage.append(createPinnedMode(focused));
+            floatingModes.slice(0, nextModeIndex).forEach((mode, index) => {
+              cloudStage.append(createCloudMode(mode, index + firstPosition));
+            });
             if (cloudLegend) cloudStage.append(cloudLegend);
 
             if (cloudFocus) {
@@ -226,28 +246,22 @@
             if (document.hidden ||
               window.matchMedia("(prefers-reduced-motion: reduce)").matches ||
               cloudStage.getAttribute("aria-busy") === "true" ||
-              cloudState.active_modes.length <= 5) return;
+              floatingModes.length <= cloudPositions.length - firstPosition) return;
 
-            const outgoing = cloudStage.querySelector('.cloud-mode[data-position="0"]');
+            const outgoing = cloudStage.querySelector(`.cloud-mode[data-position="${firstPosition}"]`);
             if (!outgoing) return;
 
             outgoing.classList.add("is-fading-out");
-            cloudStage.querySelectorAll('.cloud-mode[data-position]:not([data-position="0"])').forEach((item) => {
+            cloudStage.querySelectorAll(".cloud-mode[data-position]").forEach((item) => {
+              if (item === outgoing) return;
               const nextPosition = Number(item.dataset.position) - 1;
               item.dataset.position = String(nextPosition);
               item.style.left = cloudPositions[nextPosition][0];
               item.style.top = cloudPositions[nextPosition][1];
             });
             scheduleRotationTimeout(() => {
-              const nextMode = cloudState.active_modes[5 + rotationIndex];
-              if (!nextMode) {
-                outgoing.remove();
-                return;
-              }
-
-              rotationIndex = (rotationIndex + 1) % Math.max(1, cloudState.active_modes.length - 5);
-              visibleModes = visibleModes.slice(1);
-              visibleModes.push(nextMode);
+              const nextMode = floatingModes[nextModeIndex % floatingModes.length];
+              nextModeIndex += 1;
 
               const incoming = createCloudMode(nextMode, 4);
               incoming.classList.add("is-fading-in");
@@ -269,13 +283,21 @@
             renderCloud(cloudState);
           });
 
-          const selectCloudMode = async (mode) => {
+          const selectCloudMode = async (mode, button) => {
+            clearRotationTimeouts();
             cloudStage.setAttribute("aria-busy", "true");
             cloudError.textContent = "";
             cloudStage.querySelectorAll(".cloud-mode").forEach((item) => {
               item.disabled = true;
-              item.classList.add("is-processing");
+              if (item !== button) item.classList.add("is-processing");
             });
+            cloudStage.querySelector(".is-pinned")?.remove();
+            // Drop the inline and slot positions so the pinned style can glide it to the corner.
+            button.style.removeProperty("left");
+            button.style.removeProperty("top");
+            delete button.dataset.position;
+            button.classList.remove("is-fading-in", "is-fading-out");
+            button.classList.add("is-focused", "is-pinned");
 
             try {
               const response = await fetch("/cloud/select", {
@@ -292,6 +314,7 @@
               const state = await response.json();
               renderCloud(state);
             } catch (error) {
+              renderCloud(cloudState);
               cloudError.textContent = "The cloud could not process that mode.";
             } finally {
               cloudStage.setAttribute("aria-busy", "false");

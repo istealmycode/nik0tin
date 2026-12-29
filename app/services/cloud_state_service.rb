@@ -38,7 +38,8 @@ class CloudStateService
     end
 
     state = @store.load(scope: @scope)
-    return state if state.suffering_level == level
+    climbing_out = level.zero? && state.focused_mode
+    return state if state.suffering_level == level && !climbing_out
 
     next_state = state.with_suffering_level(level: level)
     @store.save(scope: @scope, state: next_state)
@@ -84,6 +85,7 @@ class CloudStateService
     related = @generator.generate_related_modes(
       focus: selected,
       active_modes: state.active_modes,
+      drill_path: state.drill_path,
       suffering_level: state.suffering_level
     )
 

@@ -22,6 +22,19 @@ describe CloudState do
     expect(state.visible_modes).to eq(state.active_modes.first(5))
   end
 
+  it "replaces the cloud with the focused mode and its related modes at each depth" do
+    mode = ->(label) { CloudMode.new(label: label, category: "loss", weight: 0.78, depth: 1) }
+    state = described_class.initial(scope: scope).with_active_modes([mode["Forgotten Slowly"], mode["Left at Station"]])
+
+    first = state.focus(selected_mode: mode["Forgotten Slowly"], related_modes: [mode["Name Misremembered"], mode["Photo Removed"]])
+    expect(first.active_modes.map(&:label)).to eq(["Forgotten Slowly", "Name Misremembered", "Photo Removed"])
+    expect(first.visible_modes.map(&:label)).to eq(["Name Misremembered", "Photo Removed"])
+
+    second = first.focus(selected_mode: mode["Photo Removed"], related_modes: [mode["Pale Square Left"], mode["Forgotten Slowly"]])
+    expect(second.active_modes.map(&:label)).to eq(["Photo Removed", "Pale Square Left"])
+    expect(second.drill_path).to eq(["Forgotten Slowly", "Photo Removed"])
+  end
+
   it "focuses a mode, adds related modes, and records the drill path" do
     state = described_class.initial(scope: scope).with_active_modes([
       CloudMode.new(label: "Grief in the Cereal Aisle", category: "loss", weight: 0.25, depth: 0)

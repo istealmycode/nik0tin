@@ -138,6 +138,8 @@ footer nav { display: flex; gap: 16px; }
 .cloud-mode[data-position="4"] { left: 75%; top: 80%; }
 .cloud-mode:hover, .cloud-mode:focus-visible { z-index: 2; opacity: 1; outline: 1px dashed #f5edf8; outline-offset: 4px; }
 .cloud-mode.is-focused { z-index: 3; background: rgba(227,199,255,.16); opacity: 1; box-shadow: 0 0 24px rgba(227,199,255,.38); }
+.cloud-mode.is-pinned { left: 20px; top: 16px; max-width: calc(100% - 40px); transform: none; animation: none; opacity: 1; cursor: default; font: 700 26px Georgia, serif; transition: left 900ms ease, top 900ms ease, transform 900ms ease; }
+.cloud-mode.is-pinned:hover { outline: 0; }
 .cloud-mode.is-fading-out,
 .cloud-mode.is-fading-in {
   animation-name: cloud-drift, cloud-glow, cloud-fade-in;
@@ -213,6 +215,10 @@ footer nav { display: flex; gap: 16px; }
   .cloud-mode[data-position="2"] { left: 50%; top: 50%; }
   .cloud-mode[data-position="3"] { left: 25%; top: 80%; }
   .cloud-mode[data-position="4"] { left: 75%; top: 80%; }
+  .cloud-mode.is-pinned { left: 8px; top: 6px; max-width: calc(100% - 16px); font-size: 18px; }
+  /* Keep related modes clear of the pinned one; !important beats the inline slot positions. */
+  .cloud-stage:has(.is-pinned) .cloud-mode[data-position="1"] { left: 74% !important; top: 38% !important; }
+  .cloud-stage:has(.is-pinned) .cloud-mode[data-position="2"] { left: 27% !important; top: 46% !important; }
   .metrics-grid { grid-template-columns: 1fr; }
   .metric-card.expenditure { grid-column: auto; }
 }

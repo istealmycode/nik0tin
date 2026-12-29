@@ -41,32 +41,27 @@ class CloudState
     )
   end
 
+  # Drilling in replaces the cloud: only the focused mode and its own related modes remain.
   def focus(selected_mode:, related_modes:)
-    existing = active_modes.find { |mode| mode.label.casecmp?(selected_mode.label) }
-    depth = existing ? existing.depth + 1 : selected_mode.depth + 1
+    next_path = (drill_path + [selected_mode.label]).last(MAX_DRILL_PATH)
+    depth = next_path.size
     focused = selected_mode.with(
       weight: 1.0,
       depth: depth,
       source_mode: focused_mode&.label
     )
 
-    decayed = active_modes.map do |mode|
-      mode.with(weight: mode.weight * 0.72)
-    end
-
-    generated = related_modes.map do |mode|
-      mode.with(weight: 0.78, depth: depth, source_mode: focused.label)
-    end
-
-    modes = ([focused] + generated + decayed).uniq { |mode| mode.label.downcase }
-      .sort_by { |mode| -mode.weight }
-      .first(MAX_ACTIVE_MODES)
+    visited = next_path.map(&:downcase)
+    related = related_modes
+      .reject { |mode| visited.include?(mode.label.downcase) }
+      .uniq { |mode| mode.label.downcase }
+      .map { |mode| mode.with(weight: 0.78, depth: depth, source_mode: focused.label) }
 
     self.class.new(
       scope: scope,
       focused_mode: focused,
-      active_modes: modes,
-      drill_path: (drill_path + [focused.label]).last(MAX_DRILL_PATH),
+      active_modes: [focused, *related].first(MAX_ACTIVE_MODES),
+      drill_path: next_path,
       generated_at: generated_at,
       suffering_level: suffering_level,
       modes_pending: modes_pending?
@@ -90,7 +85,10 @@ class CloudState
   end
 
   def visible_modes
-    active_modes.first(VISIBLE_MODE_COUNT)
+    return active_modes.first(VISIBLE_MODE_COUNT) unless focused_mode
+
+    # The focused mode is pinned in the corner and takes one of the visible places.
+    active_modes.reject { |mode| mode.label == focused_mode.label }.first(VISIBLE_MODE_COUNT - 1)
   end
 
   def modes_pending?

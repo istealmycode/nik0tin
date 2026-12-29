@@ -10,7 +10,14 @@
     data-category-icons="<%= h CloudState::CATEGORIES.transform_values { |details| details[:icon] }.to_json %>"
   >
     <div class="cloud-suffering-tint" aria-hidden="true"></div>
-    <% @cloud_state.visible_modes.each_with_index do |mode, index| %>
+    <% if (focused = @cloud_state.focused_mode) %>
+      <div class="cloud-mode is-focused is-pinned" data-category="<%= focused.category %>">
+        <span class="category-icon" aria-hidden="true"><%= CloudState::CATEGORIES.fetch(focused.category).fetch(:icon) %></span>
+        <span><%= focused.label %></span>
+      </div>
+    <% end %>
+    <% first_position = @cloud_state.focused_mode ? 1 : 0 %>
+    <% @cloud_state.visible_modes.each.with_index(first_position) do |mode, index| %>
       <% cloud_positions = [["25%", "20%"], ["75%", "20%"], ["50%", "50%"], ["25%", "80%"], ["75%", "80%"]] %>
       <% float_x = rand(-22.0..22.0).round(2) %>
       <% float_y = rand(-16.0..16.0).round(2) %>
@@ -18,7 +25,7 @@
       <% glow_delay = rand(-6.0..0.0).round(2) %>
       <button
         type="button"
-        class="cloud-mode <%= "is-focused" if @cloud_state.focused_mode&.label == mode.label %>"
+        class="cloud-mode"
         data-label="<%= mode.label %>"
         data-category="<%= mode.category %>"
         data-weight="<%= mode.weight %>"

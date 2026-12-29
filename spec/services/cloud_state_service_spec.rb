@@ -67,6 +67,18 @@ describe CloudStateService do
     expect(service.current.suffering_level).to eq(3)
   end
 
+  it "climbs back out of a drilled mode when Camel is loaded at level zero" do
+    allow(generator).to receive(:generate_initial_modes).and_return([{ label: "A Mode", category: "loss" }])
+    allow(generator).to receive(:generate_related_modes).and_return([{ label: "A Related Mode", category: "loss" }])
+    service.select(label: "A Mode", category: "loss")
+
+    state = service.update_suffering_level(level: 0)
+
+    expect(state.focused_mode).to be_nil
+    expect(state.modes_pending?).to be(true)
+    expect(RegenerateCloudModesJob).to have_received(:perform_later).with(scope.to_h, 0)
+  end
+
   it "passes the active suffering level into related-mode generation" do
     allow(generator).to receive(:generate_initial_modes).and_return([
       { label: "A Suffering Mode", category: "loss" }
