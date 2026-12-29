@@ -56,6 +56,14 @@ replies, including local fallbacks when Anthropic is unavailable, grow grumpier 
 suffering level. Anthropic responses are cached separately by level so a calmer reply is not reused
 at a higher intensity.
 
+## Lobbying
+
+The lobbyist panel sends Nik0tin to pitch the Senator, the Surgeon General, or The View.
+`POST /lobby` returns his pitch, the target's reaction, and how convinced they were (0-100).
+Attempts are never cached, so each click makes one Anthropic call. Canned attempts are used
+when Anthropic is unavailable. His suffering level sets
+his approach, from polished professional (0) to total collapse (5), and each level worsens his odds.
+
 ## Acceptance criteria
   - it 'lives'
   - it 'smokes'
@@ -75,6 +83,9 @@ at a higher intensity.
   - it 'fears how The View affetcs comedy'
   - it 'fears how The View affetcs smokers'
   - it 'heads anti-vape lobby'
+  - it 'works as a cigarette lobbyist'
+  - it 'lobbies a chosen target and reports how convinced they were'
+  - it 'lobbies worse as suffering intensifies'
   - it 'prevents Zac from leaving'
   - it 'is deeply closeted and never admits it is gay'
   - it 'deepens suffering with each non-Camel load and resets it with Camel'

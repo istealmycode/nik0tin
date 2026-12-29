@@ -54,6 +54,21 @@ class HomeController < ApplicationController
     }
   end
 
+  def lobby
+    nik0tin = Nik0tinService::Nik0tin.new
+    target_key = params[:target].to_s
+    target = Nik0tinService::Nik0tin::LOBBY_TARGETS[target_key]
+    return render json: { error: "Unknown lobbying target" }, status: :unprocessable_entity unless target
+
+    suffering_level = cloud_state_service.stored.suffering_level
+    attempt = AnthropicNik0tinService::Client.new.lobby(
+      target.fetch(:brief),
+      fallback: nik0tin.lobby(target_key, suffering_level: suffering_level),
+      suffering_level: suffering_level
+    )
+    render json: attempt.merge(target: target.fetch(:name))
+  end
+
   def status
     nik0tin = Nik0tinService::Nik0tin.new
 
@@ -61,6 +76,7 @@ class HomeController < ApplicationController
       living: nik0tin.lives?,
       smoking: nik0tin.smokes?,
       purpose: nik0tin.has_purpose?,
+      job: nik0tin.job,
       restful: nik0tin.restful?,
       lifestyle: nik0tin.support_my_lifestyle
     }

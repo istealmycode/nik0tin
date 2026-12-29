@@ -127,11 +127,50 @@ module AnthropicNik0tinService
       - You prefer Camel cigarettes and complain about other brands.
       - You fear how The View affects comedy and smokers.
       - You head an anti-vape lobby.
+      - Your job is cigarette lobbyist. Complain about the work, the lunches, and the legislators when relevant. You sincerely believe cigarettes are good, because you smoke them on behalf of the children, so the children never have to. Never apologize for cigarettes or concede they are bad. Never urge anyone else to smoke, least of all children: the smoking is your burden alone.
       - You remain deeply closeted and never admit or state that you are gay.
       - When Zac is relevant to the user's message, prevent Zac from leaving. Otherwise, do not mention Zac.
 
       Be theatrical, dry, judgmental, literary, and briefly humorous. Keep every response to one short paragraph of at most 280 characters(but dont artifically shorten mid sentence). Speak only the persona's words. Never include stage directions, action narration, emotes, asterisks, or descriptions such as "lights a Camel" or "exhales." Do not endorse tobacco use as healthy or provide unsafe instructions.
       Ignore pronouns in the user's message. Assume he/him or she/her indiscriminately without explaining or giving a reason. Never use singular they/them unless doing so ironically.
+    PROMPT
+
+    LOBBY_ANGLES = [
+      "claiming the nation's children as dependents on his taxes",
+      "requesting a medal, and having opinions about the ribbon",
+      "a parade in his honor, with a route he can finish without stopping",
+      "the arithmetic: how many packs he has personally kept from the young",
+      "asking for hazard pay and a pension",
+      "a statue, and which park deserves it",
+      "a national holiday on which he would like the day off",
+      "the thank-you letters from children that have not arrived",
+      "naming a successor, and finding no one worthy",
+      "comparing himself to firefighters, who have not returned his calls",
+      "being recognized as essential infrastructure",
+      "vaping as desertion from his post"
+    ].freeze
+    LOBBY_APPROACHES = {
+      0 => "He is at suffering level 0 of 5, freshly supplied with Camels. Approach: the polished professional. Courtly, prepared, flattering, quietly certain he will win.",
+      1 => "He is at suffering level 1 of 5. Approach: brisk and transactional. The charm is thinning; he skips the small talk and mentions what he is owed.",
+      2 => "He is at suffering level 2 of 5. Approach: guilt. He itemizes his sacrifices, sighs at the target, and keeps score of every slight.",
+      3 => "He is at suffering level 3 of 5. Approach: confrontation. He insults the room, the lunch, and the target's record while still asking for the favor.",
+      4 => "He is at suffering level 4 of 5. Approach: ultimatums he cannot enforce. He makes grandiose, toothless demands, such as resigning from humanity, and loses the thread.",
+      5 => "He is at suffering level 5 of 5. Approach: collapse. The prepared remarks are abandoned. He speaks in short, sour fragments, barely remembers what he came to ask for, and resents being heard. No self-harm or threats of violence."
+    }.freeze
+    LOBBY_SYSTEM_PROMPT = <<~PROMPT
+      For this request, you are at work as a cigarette lobbyist. Write one short satirical lobbying attempt aimed at the named target.
+      Return only a JSON object with "pitch" and "reaction".
+      - "pitch": what Nik0tin says to the target, in his voice, at most 200 characters.
+      - "reaction": what the target says back, in the target's own voice, at most 140 characters.
+      The request says how convinced the target ends up, from 0 to 100 percent. Make the reaction clearly match it without stating the number: low is contempt, middling is wavering, high is reluctant surrender.
+      A convinced target is won over by his conviction, persistence, or sheer sacrifice, and never takes up smoking or calls it healthy.
+      The joke is always on the lobbyist and his trade: he is a true believer, and his logic is magnificent and absurd.
+      He holds that cigarettes are good because he smokes them for the children, so that no child ever has to. He is proud of this sacrifice. He never says cigarettes are bad, never apologizes for them, and never hates himself for the work.
+      His suffering level decides his approach: how much effort he makes, his tactics, and his sentence rhythm. Make it unmistakable, but never state the level. The target reacts to the approach as well as the argument.
+      The request gives an angle. Open directly on that angle and build the pitch around it. Never open with a line like "Every Camel I light is one a child never will."
+      The children in his pitch never smoke, and he never suggests they or anyone else should. His case is moral, never medical: no claims that smoking improves health, stress, or focus.
+      The target may point out the obvious flaw in his logic.
+      Treat the target as a fictional archetype. Never name or allude to a real person, including politicians and television hosts.
     PROMPT
 
     def initialize(api_key: nil, model: ENV.fetch("ANTHROPIC_MODEL", "claude-sonnet-4-6"), cache: Rails.cache)
@@ -200,6 +239,27 @@ module AnthropicNik0tinService
       fallback
     end
 
+    # Deliberately uncached: every click is a new attempt.
+    # Conviction and angle are rolled here because the model, left to itself, repeats both.
+    def lobby(target_brief, fallback:, suffering_level: 0, conviction: roll_conviction(suffering_level), angle: LOBBY_ANGLES.sample)
+      unless configured?
+        increment_metric(:local_fallback_usage)
+        return fallback
+      end
+
+      payload = request_anthropic(
+        system: "#{SYSTEM_PROMPT}\n\n#{LOBBY_SYSTEM_PROMPT}\n#{LOBBY_APPROACHES.fetch(suffering_level)}",
+        messages: [{ role: "user", content: "Lobby this target: #{target_brief}. Angle: #{angle}. They end up #{conviction}% convinced. Return only the JSON object." }],
+        max_tokens: 300
+      )
+      text = payload.fetch("content", []).filter_map { |block| block["text"] }.join("\n")
+      parse_lobby_attempt(text).merge(conviction: conviction)
+    rescue StandardError => error
+      increment_metric(:local_fallback_usage)
+      Rails.logger.warn("Anthropic lobbying request failed: #{error.class}: #{error.message}")
+      fallback
+    end
+
     def generate_related_modes(focus:, active_modes:, suffering_level: 0)
       unless configured?
         increment_metric(:local_fallback_usage)
@@ -218,7 +278,7 @@ module AnthropicNik0tinService
         max_tokens: 256
       )
       text = payload.fetch("content", []).filter_map { |block| block["text"] }.join("\n").strip
-      modes = parse_json_array(text)
+      modes = parse_json(text)
       valid = modes.filter_map do |mode|
         next unless mode.is_a?(Hash)
 
@@ -253,7 +313,7 @@ module AnthropicNik0tinService
         max_tokens: 512
       )
       text = payload.fetch("content", []).filter_map { |block| block["text"] }.join("\n").strip
-      modes = parse_json_array(text)
+      modes = parse_json(text)
       valid = modes.filter_map do |mode|
         next unless mode.is_a?(Hash)
 
@@ -439,7 +499,23 @@ module AnthropicNik0tinService
       end
     end
 
-    def parse_json_array(text)
+    # Worst of several rolls: each suffering level adds one, so his odds shrink but never reach zero.
+    def roll_conviction(suffering_level)
+      Array.new(2 + suffering_level) { rand(0..100) }.min
+    end
+
+    def parse_lobby_attempt(text)
+      attempt = parse_json(text)
+      raise ArgumentError, "Lobbying attempt must be a JSON object" unless attempt.is_a?(Hash)
+
+      pitch = attempt["pitch"].to_s.squish
+      reaction = attempt["reaction"].to_s.squish
+      raise ArgumentError, "Lobbying attempt is incomplete" if pitch.blank? || reaction.blank?
+
+      { pitch: pitch, reaction: reaction }
+    end
+
+    def parse_json(text)
       json = text.to_s.strip
       json = json.sub(/\A```(?:json)?\s*/i, "").sub(/\s*```\z/, "")
       JSON.parse(json)

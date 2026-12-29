@@ -63,13 +63,28 @@ h2 { margin-bottom: 0; font-family: Georgia, serif; font-size: 30px; }
  .lifestyle-response.is-changing { opacity: 0; }
 
 .brand-controls { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 24px 0; }
-.brand-controls a { min-height: 48px; display: grid; place-items: center; color: var(--ink); border: 1px solid var(--ink); text-decoration: none; font-size: 13px; font-weight: 700; }
-.brand-controls a.active { background: var(--acid); }
-.brand-controls a:hover { background: var(--ink); color: var(--paper); }
+.brand-controls a, .brand-controls button { min-height: 48px; display: grid; place-items: center; color: var(--ink); border: 1px solid var(--ink); text-decoration: none; font-size: 13px; font-weight: 700; }
+.brand-controls button { border-radius: 0; background: transparent; padding: 0 8px; font-family: inherit; cursor: pointer; }
+.brand-controls button:disabled { cursor: wait; }
+.brand-controls button:disabled:not(.active) { opacity: .55; }
+.brand-controls a.active, .brand-controls button.active { background: var(--acid); }
+.brand-controls a:hover, .brand-controls button:hover:not(:disabled) { background: var(--ink); color: var(--paper); }
 
 .response { min-height: 132px; display: flex; align-items: center; gap: 20px; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
 .response span { min-width: 94px; color: var(--rust); font-size: 18px; font-weight: 900; }
 .response p { margin: 0; font-family: Georgia, serif; font-size: 24px; }
+
+.lobby-panel { padding: 24px; }
+.lobby-result { min-height: 132px; display: grid; align-content: center; gap: 16px; border-top: 1px solid var(--line); padding-top: 20px; }
+.lobby-line, .lobby-verdict { display: grid; grid-template-columns: 112px 1fr; gap: 6px 16px; align-items: baseline; }
+.lobby-line[hidden], .lobby-verdict[hidden] { display: none; }
+.lobby-line > span, .lobby-verdict > span { font-size: 12px; font-weight: 700; text-transform: uppercase; }
+.lobby-line p { margin: 0; font-family: Georgia, serif; font-size: 24px; }
+#lobby-reaction { font-size: 20px; font-style: italic; }
+.lobby-verdict { grid-template-columns: 112px 1fr auto; align-items: center; }
+.lobby-verdict strong { font-size: 28px; }
+.lobby-meter { height: 18px; border: 1px solid var(--ink); }
+#lobby-meter-fill { height: 100%; background: var(--rust); }
 
  .chat-terminal { border-top: 3px solid var(--ink); padding: 24px 0; }
  .chat-copy { display: flex; align-items: baseline; justify-content: space-between; }
@@ -179,6 +194,8 @@ footer nav { display: flex; gap: 16px; }
   .burroughs-band blockquote { width: 100%; font-size: 22px; }
   .workbench { flex-direction: column; }
   .brand-controls { grid-template-columns: 1fr; }
+  .lobby-line { grid-template-columns: 1fr; }
+  .lobby-verdict { grid-template-columns: auto 1fr auto; }
   .chat-copy { align-items: start; }
   .chat-copy h2 { display: flex; flex-wrap: wrap; column-gap: .25em; }
   .chat-copy h2 .chat-heading-lead,

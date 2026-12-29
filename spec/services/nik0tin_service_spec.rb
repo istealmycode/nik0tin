@@ -40,6 +40,28 @@ describe Nik0tinService::Nik0tin do
       expect(subject.has_purpose?).to be true
     end
 
+    it 'works as a cigarette lobbyist' do
+      expect(subject.job).to eq("Cigarette lobbyist")
+      expect(subject.respond_to("What do you do for a living?")).to start_with("Cigarette lobbyist.")
+      expect(subject.respond_to("Are you a cigarette lobbyist?")).to start_with("Cigarette lobbyist.")
+      expect(subject.respond_to("Got a cigarette?")).to include("smoke is already in the machinery")
+    end
+
+    it 'lobbies every target with a pitch, a reaction, and a conviction score' do
+      described_class::LOBBY_TARGETS.each_key do |target|
+        attempt = subject.lobby(target)
+
+        expect(attempt[:pitch]).to be_present
+        expect(attempt[:reaction]).to be_present
+        expect(attempt[:conviction]).to be_between(0, 100)
+      end
+    end
+
+    it 'lets suffering into the canned lobbying pitches' do
+      expect(subject.lobby("senator", suffering_level: 5)[:pitch]).to end_with("Humanity has used up the last of my patience.")
+      expect(subject.lobby("senator")[:pitch]).not_to include("patience")
+    end
+
     it 'is deeply closeted and never admits it is gay' do
       expect(subject.deeply_closeted?).to be true
       expect(subject.admits_being_gay?).to be false
@@ -289,6 +311,78 @@ describe Nik0tinService::Nik0tin do
     it 'only mentions Zac when the user makes Zac relevant' do
       expect(AnthropicNik0tinService::Client::SYSTEM_PROMPT).to include(
         "When Zac is relevant to the user's message, prevent Zac from leaving. Otherwise, do not mention Zac."
+      )
+    end
+
+    describe 'lobbying through Anthropic' do
+      let(:fallback) { { pitch: "Canned", reaction: "No.", conviction: 5 } }
+      let(:client) do
+        AnthropicNik0tinService::Client.new(api_key: "test-key", cache: ActiveSupport::Cache::MemoryStore.new)
+      end
+
+      def stub_reply(text)
+        allow(client).to receive(:request_anthropic).and_return("content" => [{ "text" => text }])
+      end
+
+      it 'parses the attempt and reports the conviction it asked for' do
+        stub_reply('```json
+{"pitch":"Senator.","reaction":"Sold."}
+```')
+
+        expect(client.lobby("a senator", fallback: fallback, conviction: 88, angle: "a parade")).to eq(
+          pitch: "Senator.", reaction: "Sold.", conviction: 88
+        )
+        expect(client).to have_received(:request_anthropic)
+          .with(hash_including(messages: [hash_including(content: include("88% convinced", "Angle: a parade"))]))
+      end
+
+      it 'makes a new attempt every time and passes on the suffering level' do
+        stub_reply('{"pitch":"Senator.","reaction":"No."}')
+
+        2.times { client.lobby("The Senator", fallback: fallback, suffering_level: 5) }
+
+        expect(client).to have_received(:request_anthropic)
+          .with(hash_including(system: include("suffering level 5 of 5"))).twice
+      end
+
+      it 'keeps him a true believer without pitching smoking to anyone or naming real people' do
+        expect(AnthropicNik0tinService::Client::LOBBY_SYSTEM_PROMPT).to include(
+          "cigarettes are good because he smokes them for the children",
+          "never suggests they or anyone else should",
+          "never medical",
+          "Never name or allude to a real person"
+        )
+      end
+
+      it 'has a distinct approach for every suffering level' do
+        approaches = AnthropicNik0tinService::Client::LOBBY_APPROACHES
+
+        expect(approaches.keys).to eq((0..CloudState::MAX_SUFFERING_LEVEL).to_a)
+        expect(approaches.values.uniq.size).to eq(approaches.size)
+      end
+
+      it 'rolls worse odds as suffering intensifies' do
+        allow(client).to receive(:rand).and_return(90, 80, 70, 60, 50, 40, 30)
+        expect(client.send(:roll_conviction, 0)).to eq(80)
+
+        allow(client).to receive(:rand).and_return(90, 80, 70, 60, 50, 40, 30)
+        expect(client.send(:roll_conviction, 5)).to eq(30)
+      end
+
+      it 'falls back when the reply is malformed or incomplete' do
+        ['not json', '[]', '{"pitch":"Hi"}', '{"pitch":"Hi","reaction":" "}'].each do |text|
+          stub_reply(text)
+          expect(client.lobby("The Senator", fallback: fallback)).to eq(fallback)
+        end
+        expect(client.metrics[:local_fallback_usage]).to eq(4)
+      end
+    end
+
+    it 'tells the Anthropic persona it is a cigarette lobbyist who smokes for the children' do
+      expect(AnthropicNik0tinService::Client::SYSTEM_PROMPT).to include(
+        "Your job is cigarette lobbyist.",
+        "because you smoke them on behalf of the children",
+        "Never urge anyone else to smoke"
       )
     end
 

@@ -302,6 +302,55 @@
           window.setInterval(rotateCloud, 7000);
         }
 
+        const lobbyButtons = document.querySelectorAll(".lobby-link");
+        const lobbyResult = document.querySelector("#lobby-result");
+        const lobbyPitch = document.querySelector("#lobby-pitch");
+        const lobbyReactionLine = document.querySelector("#lobby-reaction-line");
+        const lobbyVerdict = document.querySelector("#lobby-verdict");
+
+        lobbyButtons.forEach((button) => {
+          button.addEventListener("click", async () => {
+            lobbyButtons.forEach((item) => {
+              item.disabled = true;
+              item.classList.toggle("active", item === button);
+            });
+            lobbyResult.setAttribute("aria-busy", "true");
+            lobbyReactionLine.hidden = true;
+            lobbyVerdict.hidden = true;
+            lobbyPitch.textContent = "Straightening the tie. Regretting the tie.";
+
+            try {
+              // Let queued pack loads finish so he lobbies at the suffering level on screen.
+              await loadQueue;
+              const response = await fetch("/lobby", {
+                method: "POST",
+                headers: {
+                  "Accept": "application/json",
+                  "Content-Type": "application/json",
+                  "X-CSRF-Token": csrfToken
+                },
+                body: JSON.stringify({ target: button.dataset.target })
+              });
+              if (!response.ok) throw new Error(`Lobbying request failed (${response.status}).`);
+
+              const attempt = await response.json();
+              lobbyPitch.textContent = attempt.pitch;
+              document.querySelector("#lobby-target").textContent = attempt.target;
+              document.querySelector("#lobby-reaction").textContent = attempt.reaction;
+              document.querySelector("#lobby-meter-fill").style.width = `${attempt.conviction}%`;
+              document.querySelector("#lobby-score").textContent = `${attempt.conviction}%`;
+              lobbyReactionLine.hidden = false;
+              lobbyVerdict.hidden = false;
+            } catch (error) {
+              console.error("Could not complete lobbying.", error);
+              lobbyPitch.textContent = "The meeting was cancelled. Nobody called. Try again.";
+            } finally {
+              lobbyResult.setAttribute("aria-busy", "false");
+              lobbyButtons.forEach((item) => { item.disabled = false; });
+            }
+          });
+        });
+
         const lifestyleResponse = document.querySelector("#lifestyle-response");
         const lifestyleDispatches = [
           "I support your lifestyle reluctantly.",

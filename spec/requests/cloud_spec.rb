@@ -55,6 +55,43 @@ describe "Suffering cloud", type: :request do
     )
   end
 
+  it "sends Nik0tin to lobby a target" do
+    allow(generator).to receive(:lobby).and_return(pitch: "Senator.", reaction: "No.", conviction: 4)
+
+    post "/lobby", params: { target: "senator" }, as: :json
+
+    expect(response).to have_http_status(:ok)
+    expect(JSON.parse(response.body)).to eq(
+      "target" => "The Senator", "pitch" => "Senator.", "reaction" => "No.", "conviction" => 4
+    )
+  end
+
+  it "lobbies at the session's current suffering level" do
+    allow(generator).to receive(:lobby).and_return(pitch: "Senator.", reaction: "No.", conviction: 4)
+    2.times { post "/load-cigarette", params: { brand: "Winston" }, as: :json }
+
+    post "/lobby", params: { target: "senator" }, as: :json
+
+    expect(generator).to have_received(:lobby).with(anything, hash_including(suffering_level: 2))
+  end
+
+  it "rejects unknown lobbying targets" do
+    expect(generator).not_to receive(:lobby)
+
+    post "/lobby", params: { target: "children" }, as: :json
+
+    expect(response).to have_http_status(:unprocessable_entity)
+  end
+
+  it "shows the lobbying panel on the main page and the job in the status JSON" do
+    get "/"
+    expect(response.body).to include("CIGARETTE LOBBYIST", 'data-target="surgeon_general"')
+    expect(response.body).not_to include("Occupation")
+
+    get "/status.json"
+    expect(JSON.parse(response.body)).to include("job" => "Cigarette lobbyist")
+  end
+
   it "renders Nik0tin's private persona status on the main page" do
     get "/"
 

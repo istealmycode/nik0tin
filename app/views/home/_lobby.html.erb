@@ -1,0 +1,28 @@
+<section class="panel lobby-panel" id="lobby-panel" aria-label="Cigarette lobbying">
+  <div>
+    <p class="eyebrow">CIGARETTE LOBBYIST</p>
+    <h2>Send him to lobby</h2>
+  </div>
+
+  <div class="brand-controls" role="group" aria-label="Who to lobby">
+    <% Nik0tinService::Nik0tin::LOBBY_TARGETS.each do |key, target| %>
+      <button type="button" class="lobby-link" data-target="<%= key %>"><%= target.fetch(:name) %></button>
+    <% end %>
+  </div>
+
+  <div class="lobby-result" id="lobby-result" aria-live="polite" aria-busy="false">
+    <div class="lobby-line">
+      <span><%= nik0tin_name(upcase: true) %></span>
+      <p id="lobby-pitch">Pick someone. I have a briefcase and no illusions.</p>
+    </div>
+    <div class="lobby-line" id="lobby-reaction-line" hidden>
+      <span id="lobby-target"></span>
+      <p id="lobby-reaction"></p>
+    </div>
+    <div class="lobby-verdict" id="lobby-verdict" hidden>
+      <span>Convinced</span>
+      <div class="lobby-meter" aria-hidden="true"><div id="lobby-meter-fill"></div></div>
+      <strong id="lobby-score"></strong>
+    </div>
+  </div>
+</section>

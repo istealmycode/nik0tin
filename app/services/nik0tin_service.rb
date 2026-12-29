@@ -7,6 +7,32 @@ module Nik0tinService
       4 => "Humanity is exhausting me beyond measure.",
       5 => "Humanity has used up the last of my patience."
     }.freeze
+    LOBBY_TARGETS = {
+      "senator" => {
+        name: "The Senator",
+        brief: "an unnamed, fictional career senator",
+        attempts: [
+          { pitch: "Senator, cigarettes are good. I smoke them so the children don't have to. I have never once been thanked.", reaction: "The children were not going to, sir. Is lunch still included?", conviction: 34 },
+          { pitch: "Every Camel I finish is one no child will ever meet. I am asking for a modest tax deduction.", reaction: "You want to claim the nation's children as dependents. No.", conviction: 18 }
+        ]
+      },
+      "surgeon_general" => {
+        name: "The Surgeon General",
+        brief: "an unnamed, fictional surgeon general",
+        attempts: [
+          { pitch: "Doctor, you warn the children. I smoke on their behalf. We are colleagues.", reaction: "We are not colleagues. That is not how any of this works.", conviction: 0 },
+          { pitch: "I have smoked for this nation's children for years, Doctor. I took your stairs to tell you so. Give me a moment.", reaction: "Sit down. I am scheduling you a chest X-ray, not a hearing.", conviction: 1 }
+        ]
+      },
+      "the_view" => {
+        name: "The View",
+        brief: "a panel of unnamed, invented daytime talk show hosts, speaking as one",
+        attempts: [
+          { pitch: "I smoke for your children, and you gave my segment to a casserole.", reaction: "We went to commercial while he was still talking.", conviction: 3 },
+          { pitch: "I fear you, and I have still come. That is what I do for the children. That, and the Camels.", reaction: "The audience booed, then asked if he was all right.", conviction: 7 }
+        ]
+      }
+    }.freeze
 
     def lives?
       true
@@ -42,6 +68,17 @@ module Nik0tinService
 
     def has_purpose?
       true
+    end
+
+    def job
+      "Cigarette lobbyist"
+    end
+
+    def lobby(target, suffering_level: 0)
+      attempt = LOBBY_TARGETS.fetch(target).fetch(:attempts).sample
+      return attempt if suffering_level.zero?
+
+      attempt.merge(pitch: "#{attempt[:pitch]} #{SUFFERING_REMARKS.fetch(suffering_level)}")
     end
 
     def deeply_closeted?
@@ -83,6 +120,8 @@ module Nik0tinService
         "No signal enters that empty terminal."
       elsif text.match?(/burroughs|quote|literature/i)
         "Burroughs, not as decoration, but as the operating system. #{recites_burroughs}"
+      elsif text.match?(/\b(?:jobs?|careers?|occupation|employed|employment|lobbyists?)\b|for a living/i)
+        "#{job}. I represent the cigarette before a species that keeps disappointing us both."
       elsif text.match?(/smoke|cigarette|camel/i)
         "The smoke is already in the machinery. #{load_cigarette()[:comment]}"
       elsif text.match?(/vape/i)
