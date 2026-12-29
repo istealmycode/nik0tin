@@ -110,6 +110,7 @@ his approach, from polished professional (0) to total collapse (5), and each lev
   - it 'fears how The View affetcs comedy'
   - it 'fears how The View affetcs smokers'
   - it 'heads anti-vape lobby'
+  - it 'uses the pronouns smoker/sufferer'
   - it 'works as a cigarette lobbyist'
   - it 'lobbies a chosen target and reports how convinced they were'
   - it 'lobbies worse as suffering intensifies'
@@ -117,3 +118,5 @@ his approach, from polished professional (0) to total collapse (5), and each lev
   - it 'is deeply closeted and never admits it is gay'
   - it 'deepens suffering with each non-Camel load and resets it with Camel'
   - it 'gets grumpier in the direct terminal as suffering intensifies'
+  - it 'says asked and answered when a question is repeated'
+  - it 'gets visitors\' pronouns wrong'

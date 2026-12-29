@@ -123,6 +123,8 @@ module Nik0tinService
 
       response = if text.empty?
         "No signal enters that empty terminal."
+      elsif text.match?(/\bpronouns?\b/i)
+        "#{pronouns.capitalize}. Smoker lit a Camel, and nobody thanked sufferer."
       elsif text.match?(/burroughs|quote|literature/i)
         "Burroughs, not as decoration, but as the operating system. #{recites_burroughs}"
       elsif text.match?(/\b(?:jobs?|careers?|occupation|employed|employment|lobbyists?)\b|for a living/i)

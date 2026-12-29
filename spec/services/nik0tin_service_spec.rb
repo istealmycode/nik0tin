@@ -40,6 +40,12 @@ describe Nik0tinService::Nik0tin do
       expect(subject.has_purpose?).to be true
     end
 
+    it 'uses the pronouns smoker/sufferer' do
+      expect(subject.pronouns).to eq("smoker/sufferer")
+      expect(subject.respond_to("What are your pronouns?")).to start_with("Smoker/sufferer.")
+      expect(AnthropicNik0tinService::Client::SYSTEM_PROMPT).to include("Your own pronouns are smoker/sufferer")
+    end
+
     it 'works as a cigarette lobbyist' do
       expect(subject.job).to eq("Cigarette lobbyist")
       expect(subject.respond_to("What do you do for a living?")).to start_with("Cigarette lobbyist.")
