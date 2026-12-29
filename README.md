@@ -24,6 +24,17 @@ bin/rails server
 
 If the key is missing or the API request fails, the chat uses the local persona fallback.
 
+## Cost limits
+
+- Opening the page never calls Claude directly. Visitors share an opening cloud that is refreshed in
+  the background at most once a day.
+- `VISITOR_ACTION_LIMIT` (default 20) caps chat, lobbying, cloud clicks, and pack loads per visitor
+  every 10 minutes.
+- `ANTHROPIC_DAILY_CALL_LIMIT` (default 500) caps paid calls for the whole site per UTC day.
+
+Past either limit everything still works, using canned lines. Counts live in the Rails cache, so they
+reset if the cache is cleared, including on a deploy to a host without persistent disk.
+
 ## Cache metrics
 
 The `GET /metrics` endpoint reports exact cache hits, fuzzy cache hits, Anthropic API calls,

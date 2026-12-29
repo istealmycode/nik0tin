@@ -1,4 +1,7 @@
 class HomeController < ApplicationController
+  # These can each cause a paid Claude call. Past the limit they still work, using canned lines.
+  before_action :limit_paid_actions, only: %i[chat lobby select_cloud_mode load_cigarette]
+
   def index
     @nik0tin = Nik0tinService::Nik0tin.new
     @brand = session[:brand].presence || params[:brand].presence || "Camel"
@@ -19,8 +22,7 @@ class HomeController < ApplicationController
       @chat_prompt,
       suffering_level: @cloud_state.suffering_level
     )
-    anthropic = AnthropicNik0tinService::Client.new
-    @chat_response = anthropic.respond_to(
+    @chat_response = anthropic_client.respond_to(
       @chat_prompt,
       fallback: fallback,
       cloud_context: @cloud_state.context_for_prompt,
@@ -61,7 +63,7 @@ class HomeController < ApplicationController
     return render json: { error: "Unknown lobbying target" }, status: :unprocessable_entity unless target
 
     suffering_level = cloud_state_service.stored.suffering_level
-    attempt = AnthropicNik0tinService::Client.new.lobby(
+    attempt = anthropic_client.lobby(
       target.fetch(:brief),
       fallback: nik0tin.lobby(target_key, suffering_level: suffering_level),
       suffering_level: suffering_level
@@ -107,12 +109,27 @@ class HomeController < ApplicationController
 
   private
 
+  def limit_paid_actions
+    @over_limit = !VisitorLimit.new(address: visitor_address).allow?
+  end
+
+  # On Render every request arrives through Cloudflare, which sets this header itself.
+  # Elsewhere a visitor could forge it, so it is ignored.
+  def visitor_address
+    (request.headers["CF-Connecting-IP"].presence if ENV["RENDER"]) || request.remote_ip
+  end
+
+  def anthropic_client
+    @anthropic_client ||= AnthropicNik0tinService::Client.new(paid: !@over_limit)
+  end
+
   def cloud_state_service
     scope_id = session[:nik0tin_cloud_scope_id] ||= SecureRandom.hex(16)
     @cloud_state_service ||= CloudStateService.new(
       store: CloudStateStore::SessionStore.new,
-      generator: AnthropicNik0tinService::Client.new,
-      scope: CloudScope.new(type: "session", id: scope_id)
+      generator: anthropic_client,
+      scope: CloudScope.new(type: "session", id: scope_id),
+      paid: !@over_limit
     )
   end
 end

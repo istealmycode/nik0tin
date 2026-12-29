@@ -5,7 +5,13 @@ require "set"
 require "uri"
 
 module AnthropicNik0tinService
+  class DailyLimitReached < StandardError; end
+
   class Client
+    DEFAULT_DAILY_CALL_LIMIT = 500
+    MAX_MESSAGE_LENGTH = 500
+    OPENING_MODES_KEY = "nik0tin:cloud:opening_modes:v1"
+    OPENING_REFRESH_KEY = "nik0tin:cloud:opening_refresh"
     METRIC_KEYS = {
       exact_cache_hits: "nik0tin:metrics:exact_cache_hits",
       fuzzy_cache_hits: "nik0tin:metrics:fuzzy_cache_hits",
@@ -176,14 +182,15 @@ module AnthropicNik0tinService
       Treat the target as a fictional archetype. Never name or allude to a real person, including politicians and television hosts.
     PROMPT
 
-    def initialize(api_key: nil, model: ENV.fetch("ANTHROPIC_MODEL", "claude-sonnet-4-6"), cache: Rails.cache)
+    def initialize(api_key: nil, model: ENV.fetch("ANTHROPIC_MODEL", "claude-sonnet-4-6"), cache: Rails.cache, paid: true)
+      @paid = paid
       @api_key = api_key || ENV["ANTHROPIC_API_KEY"] || read_local_secret
       @model = model
       @cache = cache
     end
 
     def configured?
-      @api_key.present?
+      @paid && @api_key.present?
     end
 
     def self.metrics(cache: Rails.cache)
@@ -209,7 +216,7 @@ module AnthropicNik0tinService
     end
 
     def respond_to(message, fallback:, cloud_context: nil, suffering_level: 0)
-      prompt = message.to_s.strip
+      prompt = message.to_s.strip.first(MAX_MESSAGE_LENGTH)
       if !configured? || prompt.empty?
         increment_metric(:local_fallback_usage)
         return fallback
@@ -223,7 +230,7 @@ module AnthropicNik0tinService
 
       payload = request_anthropic(
         system: system_prompt,
-        messages: [{ role: "user", content: message }],
+        messages: [{ role: "user", content: prompt }],
         max_tokens: 96
       )
       text = payload.fetch("content", []).filter_map { |block| block["text"] }.join("\n").strip
@@ -302,11 +309,34 @@ module AnthropicNik0tinService
       fallback_related_modes(focus.category, suffering_level: suffering_level)
     end
 
-    def generate_initial_modes(suffering_level: 0)
-      unless configured?
-        increment_metric(:local_fallback_usage)
-        return fallback_initial_modes(suffering_level: suffering_level)
+    # Opening the page never waits on or pays for Claude: visitors share one daily set,
+    # refreshed in the background, and see the canned set until it is ready.
+    def opening_modes
+      shared = @cache.read(OPENING_MODES_KEY)
+      return shared if shared.present?
+
+      if @cache.write(OPENING_REFRESH_KEY, true, unless_exist: true, expires_in: 5.minutes)
+        RefreshOpeningCloudJob.perform_later
       end
+      fallback_initial_modes
+    end
+
+    def refresh_opening_modes
+      modes = live_initial_modes(suffering_level: 0)
+      @cache.write(OPENING_MODES_KEY, modes, expires_in: 24.hours) if modes
+    end
+
+    def generate_initial_modes(suffering_level: 0)
+      modes = live_initial_modes(suffering_level: suffering_level)
+      return modes if modes
+
+      increment_metric(:local_fallback_usage)
+      fallback_initial_modes(suffering_level: suffering_level)
+    end
+
+    # Returns nil when Claude is unavailable or its answer is unusable.
+    def live_initial_modes(suffering_level: 0)
+      return unless configured?
 
       payload = request_anthropic(
         system: initial_cloud_mode_system_prompt(suffering_level),
@@ -328,14 +358,10 @@ module AnthropicNik0tinService
         { label: label, category: category }
       end
       # A few rejected labels should not throw away the whole set.
-      return valid if valid.size >= 12
-
-      increment_metric(:local_fallback_usage)
-      fallback_initial_modes(suffering_level: suffering_level)
+      valid if valid.size >= 12
     rescue StandardError => error
-      increment_metric(:local_fallback_usage)
       Rails.logger.warn("Anthropic initial cloud mode request failed: #{error.class}: #{error.message}")
-      fallback_initial_modes(suffering_level: suffering_level)
+      nil
     end
 
     private
@@ -380,7 +406,19 @@ module AnthropicNik0tinService
       @cache.increment(METRIC_KEYS.fetch(metric), 1, initial: 0)
     end
 
+    # The last line of defense on cost: every paid call for the whole site is counted here.
+    def reserve_daily_call!
+      limit = Integer(ENV.fetch("ANTHROPIC_DAILY_CALL_LIMIT", DEFAULT_DAILY_CALL_LIMIT))
+      calls = LimitCounter.increment("nik0tin:daily_calls:#{Time.now.utc.to_date}", cache: @cache, expires_in: 2.days)
+      raise DailyLimitReached, "Daily limit of #{limit} Anthropic calls reached" if calls > limit
+    end
+
     def request_anthropic(system:, messages:, max_tokens:)
+      reserve_daily_call!
+      call_anthropic(system: system, messages: messages, max_tokens: max_tokens)
+    end
+
+    def call_anthropic(system:, messages:, max_tokens:)
       increment_metric(:anthropic_api_calls)
 
       uri = URI("https://api.anthropic.com/v1/messages")

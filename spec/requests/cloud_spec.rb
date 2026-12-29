@@ -10,6 +10,7 @@ describe "Suffering cloud", type: :request do
     allow(generator).to receive(:generate_initial_modes) do |suffering_level: 0|
       [{ label: "Suffering Level #{suffering_level}", category: "loss" }]
     end
+    allow(generator).to receive(:opening_modes) { generator.generate_initial_modes }
     allow(generator).to receive(:generate_related_modes).and_return([
       { label: "Missing a Familiar Voice", category: "loss" }
     ])
@@ -44,7 +45,7 @@ describe "Suffering cloud", type: :request do
 
   it "returns a pack load before generating cloud modes" do
     expect(generator).not_to receive(:generate_initial_modes)
-    expect(RegenerateCloudModesJob).to receive(:perform_later).with(kind_of(Hash), 1)
+    expect(RegenerateCloudModesJob).to receive(:perform_later).with(kind_of(Hash), 1, paid: true)
 
     post "/load-cigarette", params: { brand: "Winston" }, as: :json
 
@@ -120,7 +121,7 @@ describe "Suffering cloud", type: :request do
     baseline_label = "Suffering Level 0"
     expect(generator).not_to receive(:generate_initial_modes)
     expect(RegenerateCloudModesJob).to receive(:perform_later)
-      .with(kind_of(Hash), anything)
+      .with(kind_of(Hash), anything, paid: true)
       .exactly(6).times
 
     post "/load-cigarette", params: { brand: "Winston" }, as: :json

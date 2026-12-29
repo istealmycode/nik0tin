@@ -1,5 +1,8 @@
 class CloudStateService
-  def initialize(store:, generator:, scope:)
+  MAX_LABEL_LENGTH = 60
+
+  def initialize(store:, generator:, scope:, paid: true)
+    @paid = paid
     @store = store
     @generator = generator
     @scope = scope
@@ -9,7 +12,7 @@ class CloudStateService
     state = @store.load(scope: @scope)
     return state if state.generated_at || state.modes_pending?
 
-    modes = @generator.generate_initial_modes(suffering_level: state.suffering_level)
+    modes = @generator.opening_modes
     raise "Cloud agent returned no initial modes" if Array(modes).empty?
 
     latest_state = @store.load(scope: @scope)
@@ -43,7 +46,7 @@ class CloudStateService
 
     next_state = state.with_suffering_level(level: level)
     @store.save(scope: @scope, state: next_state)
-    RegenerateCloudModesJob.perform_later(@scope.to_h, level)
+    RegenerateCloudModesJob.perform_later(@scope.to_h, level, paid: @paid)
     next_state
   end
 
@@ -72,6 +75,7 @@ class CloudStateService
     validate_category!(category)
     label = label.to_s.strip
     raise ArgumentError, "A suffering mode label is required" if label.blank?
+    raise ArgumentError, "Suffering mode label is too long" if label.length > MAX_LABEL_LENGTH
 
     state = current
     existing = state.active_modes.find { |mode| mode.label.casecmp?(label) }

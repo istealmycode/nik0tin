@@ -9,6 +9,7 @@ describe CloudStateService do
 
   before do
     allow(RegenerateCloudModesJob).to receive(:perform_later)
+    allow(generator).to receive(:opening_modes) { generator.generate_initial_modes }
   end
 
   it "generates and caches initial modes through the agent" do
@@ -50,7 +51,7 @@ describe CloudStateService do
     expect(generator).to receive(:generate_initial_modes).with(suffering_level: 3).and_return([
       { label: "A Darker Suffering Mode", category: "loss" }
     ])
-    expect(RegenerateCloudModesJob).to receive(:perform_later).with(scope.to_h, 3)
+    expect(RegenerateCloudModesJob).to receive(:perform_later).with(scope.to_h, 3, paid: true)
 
     pending_state = service.update_suffering_level(level: 3)
 
@@ -76,7 +77,7 @@ describe CloudStateService do
 
     expect(state.focused_mode).to be_nil
     expect(state.modes_pending?).to be(true)
-    expect(RegenerateCloudModesJob).to have_received(:perform_later).with(scope.to_h, 0)
+    expect(RegenerateCloudModesJob).to have_received(:perform_later).with(scope.to_h, 0, paid: true)
   end
 
   it "passes the active suffering level into related-mode generation" do
