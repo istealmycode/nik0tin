@@ -38,7 +38,8 @@ is kept on the persistent disk in production.
 ## Storage
 
 Related cloud modes are saved in SQLite: up to three sets per phrase and suffering level, shared by all
-visitors. Claude is only asked until those are filled. Locally that is `db/development.sqlite3`
+visitors. The first click on a phrase waits for Claude; later clicks are
+served from what is saved while the remaining sets fill in the background. Locally that is `db/development.sqlite3`
 (run `bin/rails db:migrate`). In production the database and the Rails cache live in `DATA_DIR`
 (default `/var/data`, Render's persistent disk), and migrations run when the server starts. Chat
 replies are cached in memory only, so what visitors type is never written to the disk.

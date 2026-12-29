@@ -271,21 +271,34 @@ module AnthropicNik0tinService
       fallback
     end
 
-    # Saved sets are free. Claude is only asked until a phrase has enough of them.
+    # Only the first visitor to reach a phrase waits for Claude. Later clicks are served from what is
+    # saved, and the next few each add another set in the background for variety.
     def generate_related_modes(focus:, active_modes:, drill_path: [], suffering_level: 0)
-      unless saved_terms { RelatedTermSet.full?(focus.label, suffering_level) }
-        modes = live_related_modes(focus: focus, active_modes: active_modes, drill_path: drill_path, suffering_level: suffering_level)
-        if modes
-          saved_terms { RelatedTermSet.store(focus.label, suffering_level, modes) }
-          return modes
-        end
+      saved = saved_terms { RelatedTermSet.pick(focus.label, suffering_level, showing: active_modes.map(&:label)) }
+      if saved
+        request_top_up(focus, suffering_level)
+        return saved
       end
 
-      saved = saved_terms { RelatedTermSet.pick(focus.label, suffering_level, showing: active_modes.map(&:label)) }
-      return saved if saved
+      modes = live_related_modes(focus: focus, active_modes: active_modes, drill_path: drill_path, suffering_level: suffering_level)
+      if modes
+        saved_terms { RelatedTermSet.store(focus.label, suffering_level, modes) }
+        return modes
+      end
 
       increment_metric(:local_fallback_usage)
       fallback_related_modes(focus.category, suffering_level: suffering_level)
+    end
+
+    def top_up_related_modes(focus:, suffering_level: 0)
+      saved_terms do
+        next if RelatedTermSet.full?(focus.label, suffering_level)
+
+        existing = RelatedTermSet.for_phrase(focus.label, suffering_level).flat_map(&:terms)
+          .map { |term| focus.with(label: term["label"], category: term["category"]) }
+        modes = live_related_modes(focus: focus, active_modes: [focus, *existing], suffering_level: suffering_level)
+        RelatedTermSet.store(focus.label, suffering_level, modes) if modes
+      end
     end
 
     # Returns nil when Claude is unavailable or its answer is unusable.
@@ -377,6 +390,16 @@ module AnthropicNik0tinService
     end
 
     private
+
+    def request_top_up(focus, suffering_level)
+      return if !configured? || saved_terms { RelatedTermSet.full?(focus.label, suffering_level) }
+
+      # Several people clicking at once should add one set, not one each.
+      key = "nik0tin:top_up:#{suffering_level}:#{Digest::SHA256.hexdigest(RelatedTermSet.normalize(focus.label))}"
+      return unless @cache.write(key, true, unless_exist: true, expires_in: 10.seconds)
+
+      TopUpRelatedTermsJob.perform_later(focus.to_h, suffering_level)
+    end
 
     # The site must keep working if the database is missing or locked, just without saved terms.
     def saved_terms
