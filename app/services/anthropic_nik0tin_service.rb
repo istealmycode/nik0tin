@@ -79,11 +79,12 @@ module AnthropicNik0tinService
       ]
     }.freeze
     SUFFERING_LEVEL_GUIDANCE = {
-      1 => "Intensity 1 of 5: make the suffering noticeably more bleak and isolating than baseline.",
-      2 => "Intensity 2 of 5: deepen the rejection, absence, and sense of being left behind.",
-      3 => "Intensity 3 of 5: make the suffering stark, lonely, and difficult to escape.",
-      4 => "Intensity 4 of 5: make the suffering near-hopeless, raw, and emotionally severe.",
-      5 => "Intensity 5 of 5: make the suffering as desperate and bleak as possible, without self-harm or suicide."
+      0 => "Intensity 0 of 5, wistful: small, everyday aches, tender and bearable. A missed call, a coat still on the hook. This overrides any instruction above to be bleak. Examples: Coat Still Hanging, Almost Called Back, Two Cups Out.",
+      1 => "Intensity 1 of 5, uneasy: the ache has begun to worry. Something is not coming back and he suspects it. Examples: Phone Stays Quiet, Later Every Night, Smile Didn't Reach.",
+      2 => "Intensity 2 of 5, wounded: plain rejection and absence, no longer deniable. Examples: Chose Someone Else, Nobody Saved Seats, Letter Sent Back.",
+      3 => "Intensity 3 of 5, bitter: betrayal, blame, and rot. Tenderness has curdled. Examples: They Always Knew, Love Went Rancid, Lied At Graveside.",
+      4 => "Intensity 4 of 5, desolate: ruin, burial, and erasure. Everything is already lost and the world is indifferent. Examples: Ash Where Home Was, Name Scraped Off, Buried Without Mourners.",
+      5 => "Intensity 5 of 5, the void: no people, no memory, no light, nothing left to miss. Cold, absolute, stripped of tenderness and domestic detail. No suicide or self-harm. Examples: Nothing Ever Answered, Dark Swallows Dark, God Looked Away."
     }.freeze
     CHAT_SUFFERING_LEVEL_GUIDANCE = {
       1 => "At suffering level 1 of 5, sound a little more irritable and impatient; complain more readily.",
@@ -452,26 +453,19 @@ module AnthropicNik0tinService
     end
 
     def cloud_mode_system_prompt(suffering_level)
-      guidance = suffering_level_guidance(suffering_level)
-      return CLOUD_MODE_SYSTEM_PROMPT if guidance.blank?
-
-      "#{CLOUD_MODE_SYSTEM_PROMPT}\n#{guidance}"
+      "#{CLOUD_MODE_SYSTEM_PROMPT}\n#{suffering_level_guidance(suffering_level)}"
     end
 
     def initial_cloud_mode_system_prompt(suffering_level)
-      guidance = suffering_level_guidance(suffering_level)
-      return INITIAL_CLOUD_MODE_SYSTEM_PROMPT if guidance.blank?
-
-      "#{INITIAL_CLOUD_MODE_SYSTEM_PROMPT}\n#{guidance}"
+      "#{INITIAL_CLOUD_MODE_SYSTEM_PROMPT}\n#{suffering_level_guidance(suffering_level)}"
     end
 
     def suffering_level_guidance(suffering_level)
-      level = Integer(suffering_level)
-      return "" if level.zero?
-
-      SUFFERING_LEVEL_GUIDANCE.fetch(level) do
+      guidance = SUFFERING_LEVEL_GUIDANCE.fetch(Integer(suffering_level)) do
         raise ArgumentError, "Suffering level must be between 0 and #{CloudState::MAX_SUFFERING_LEVEL}"
       end
+
+      "#{guidance}\nThe intensity sets the mood of every label. Match it exactly, no milder and no darker. Never reuse the examples. Write labels in Title Case."
     end
 
     def fallback_related_modes(category, suffering_level: 0)
