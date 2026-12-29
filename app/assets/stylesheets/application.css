@@ -194,14 +194,12 @@ footer nav { display: flex; gap: 16px; }
 .metric-card small { font-size: 0.45em; }
 .phrase-bank { margin: 48px 0; }
 .phrase-note { margin: 0 0 16px; }
-.phrase-entry { border: 1px solid var(--ink); border-bottom-width: 0; background: var(--panel); padding: 0 16px 0; }
-.phrase-entry:last-child { border-bottom-width: 1px; }
-.phrase-entry summary { padding: 14px 0; cursor: pointer; }
-.phrase-name { margin-right: 16px; font-family: Georgia, serif; font-size: 20px; text-transform: capitalize; }
-.phrase-levels { display: inline-flex; flex-wrap: wrap; gap: 4px 14px; font-size: 13px; }
-.phrase-entry h3 { margin: 8px 0; }
-.phrase-entry ul { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 20px; padding: 0; list-style: none; }
-.phrase-entry li { border: 1px solid var(--ink); padding: 4px 10px; font-size: 14px; }
+.top-phrases-title { margin: 32px 0 12px; font-family: Georgia, serif; font-size: 22px; }
+.top-phrases { margin: 0; padding: 0; border: 1px solid var(--ink); background: var(--panel); list-style: none; counter-reset: rank; }
+.top-phrases li { display: flex; align-items: baseline; gap: 14px; padding: 12px 16px; counter-increment: rank; }
+.top-phrases li + li { border-top: 1px solid var(--ink); }
+.top-phrases li::before { content: counter(rank); min-width: 1.5em; font-weight: 700; }
+.phrase-name { flex: 1; font-family: Georgia, serif; font-size: 20px; text-transform: capitalize; }
 
 @media (max-width: 760px) {
   .console-shell { width: calc(100% - 24px); max-width: 1120px; padding-top: 24px; }

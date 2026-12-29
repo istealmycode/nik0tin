@@ -10,7 +10,14 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[7.1].define(version: 2026_12_29_230000) do
+ActiveRecord::Schema[7.1].define(version: 2026_12_29_231500) do
+  create_table "phrase_clicks", force: :cascade do |t|
+    t.string "phrase", null: false
+    t.integer "clicks", default: 0, null: false
+    t.index ["clicks"], name: "index_phrase_clicks_on_clicks"
+    t.index ["phrase"], name: "index_phrase_clicks_on_phrase", unique: true
+  end
+
   create_table "related_term_sets", force: :cascade do |t|
     t.string "phrase", null: false
     t.integer "suffering_level", null: false

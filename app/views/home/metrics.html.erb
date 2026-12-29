@@ -58,29 +58,15 @@
         </article>
       </div>
 
-      <% if @recent_phrases.any? %>
-        <p class="phrase-note">
-          <% if @phrase_totals[:stored_phrases] > @recent_phrases.size %>The <%= @recent_phrases.size %> newest phrases. <% end %>
-          Each phrase keeps up to <%= RelatedTermSet::SETS_PER_PHRASE %> sets per suffering level. Open one to see what is related to it.
-        </p>
-        <% @recent_phrases.each do |phrase, levels| %>
-          <details class="phrase-entry">
-            <summary>
-              <span class="phrase-name"><%= phrase %></span>
-              <span class="phrase-levels">
-                <% levels.each do |level, sets| %><span>Level <%= level %>: <%= sets.size %>/<%= RelatedTermSet::SETS_PER_PHRASE %></span><% end %>
-              </span>
-            </summary>
-            <% levels.each do |level, sets| %>
-              <h3 class="metric-label">Suffering level <%= level %></h3>
-              <ul>
-                <% sets.flat_map(&:terms).map { |term| term["label"] }.uniq(&:downcase).each do |label| %><li><%= label %></li><% end %>
-              </ul>
-            <% end %>
-          </details>
-        <% end %>
+      <h3 class="top-phrases-title">Most clicked</h3>
+      <% if @top_phrases.any? %>
+        <ol class="top-phrases">
+          <% @top_phrases.each do |phrase, clicks| %>
+            <li><span class="phrase-name"><%= phrase %></span> <span><%= pluralize(clicks, "click") %></span></li>
+          <% end %>
+        </ol>
       <% else %>
-        <p class="phrase-note">Nothing saved yet. Click a phrase in the suffering cloud to start.</p>
+        <p class="phrase-note">No clicks counted yet. Click a phrase in the suffering cloud to start.</p>
       <% end %>
     <% else %>
       <p class="phrase-note">Saved phrases are unavailable right now.</p>

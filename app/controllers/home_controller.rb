@@ -1,5 +1,5 @@
 class HomeController < ApplicationController
-  RECENT_PHRASES = 50
+  TOP_PHRASES = 10
 
   # These can each cause a paid Claude call. Past the limit they still work, using canned lines.
   before_action :limit_paid_actions, only: %i[chat lobby select_cloud_mode load_cigarette]
@@ -93,7 +93,7 @@ class HomeController < ApplicationController
     @phrase_totals = saved_phrases { RelatedTermSet.totals }
 
     respond_to do |format|
-      format.html { @recent_phrases = saved_phrases { RelatedTermSet.recent_phrases(RECENT_PHRASES) } || [] }
+      format.html { @top_phrases = saved_phrases { PhraseClick.top(TOP_PHRASES) } || [] }
       format.json { render json: @metrics.merge(@phrase_totals || {}) }
     end
   end
@@ -103,6 +103,8 @@ class HomeController < ApplicationController
       label: params.require(:mode),
       category: params.require(:category)
     )
+    # Clicks past the visitor limit are left out, so one person cannot run up the top phrases.
+    PhraseClick.record(params[:mode]) unless @over_limit
     render json: state.to_h
   rescue ArgumentError, ActionController::ParameterMissing => error
     render json: { error: error.message }, status: :unprocessable_entity

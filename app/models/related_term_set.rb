@@ -39,11 +39,4 @@ class RelatedTermSet < ApplicationRecord
       phrase_levels: per_level.size
     }
   end
-
-  # The most recently added phrases, each with its sets grouped by suffering level.
-  def self.recent_phrases(limit)
-    phrases = group(:phrase).order(Arel.sql("MAX(id) DESC")).limit(limit).pluck(:phrase)
-    sets = where(phrase: phrases).order(:suffering_level, :id).group_by(&:phrase)
-    phrases.map { |phrase| [phrase, sets.fetch(phrase).group_by(&:suffering_level)] }
-  end
 end
