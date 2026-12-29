@@ -21,3 +21,6 @@
 /.bundle/
 /vendor/bundle/
 .byebug_history
+
+# Secrets come from environment variables (SECRET_KEY_BASE in production)
+/config/master.key
