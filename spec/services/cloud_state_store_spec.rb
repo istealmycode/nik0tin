@@ -22,6 +22,6 @@ describe CloudStateStore::SessionStore do
     expect(loaded.focused_mode.label).to eq(selected.label)
     expect(loaded.scope.to_h).to eq(scope.to_h)
     expect(loaded.suffering_level).to eq(2)
-    expect(loaded.modes_pending?).to be(true)
+    expect(loaded.modes_pending?).to be(false)
   end
 end

@@ -10,14 +10,9 @@
     data-category-icons="<%= h CloudState::CATEGORIES.transform_values { |details| details[:icon] }.to_json %>"
   >
     <div class="cloud-suffering-tint" aria-hidden="true"></div>
-    <% if (focused = @cloud_state.focused_mode) %>
-      <div class="cloud-mode is-focused is-pinned" data-category="<%= focused.category %>">
-        <span class="category-icon" aria-hidden="true"><%= CloudState::CATEGORIES.fetch(focused.category).fetch(:icon) %></span>
-        <span><%= focused.label %></span>
-      </div>
-    <% end %>
-    <% first_position = @cloud_state.focused_mode ? 1 : 0 %>
-    <% @cloud_state.visible_modes.each.with_index(first_position) do |mode, index| %>
+    <% focused = @cloud_state.focused_mode %>
+    <% [focused, *@cloud_state.visible_modes].compact.each_with_index do |mode, index| %>
+      <% pinned = focused && index.zero? %>
       <% cloud_positions = [["25%", "20%"], ["75%", "20%"], ["50%", "50%"], ["25%", "80%"], ["75%", "80%"]] %>
       <% float_x = rand(-22.0..22.0).round(2) %>
       <% float_y = rand(-16.0..16.0).round(2) %>
@@ -25,11 +20,12 @@
       <% glow_delay = rand(-6.0..0.0).round(2) %>
       <button
         type="button"
-        class="cloud-mode"
+        class="cloud-mode <%= "is-focused is-pinned" if pinned %>"
+        <%= "disabled" if pinned %>
         data-label="<%= mode.label %>"
         data-category="<%= mode.category %>"
         data-weight="<%= mode.weight %>"
-        data-position="<%= index %>"
+        <% unless pinned %>data-position="<%= index %>"<% end %>
         aria-label="<%= mode.label %>, <%= CloudState::CATEGORIES.fetch(mode.category).fetch(:label) %>"
         style="left:<%= cloud_positions[index][0] %>;top:<%= cloud_positions[index][1] %>;--mode-opacity:<%= 0.45 + (mode.weight * 0.55) %>;--mode-font-size:<%= 14 + (mode.weight * 12) %>px;--mode-delay:<%= index * -2.3 %>s;--mode-duration:<%= mode_duration %>s;--glow-delay:<%= glow_delay %>s;--float-x-start:<%= -float_x %>px;--float-x-end:<%= float_x %>px;--float-y-start:<%= -float_y %>px;--float-y-end:<%= float_y %>px;"
       >

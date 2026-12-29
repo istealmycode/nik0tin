@@ -94,7 +94,7 @@
             ["75%", "80%"]
           ];
           let cloudState = JSON.parse(cloudStage.dataset.cloudState);
-          // The focused mode is pinned in the corner, so related modes use the other four places.
+          // The focused mode holds the first place, so related modes use the other four.
           let firstPosition = 0;
           let floatingModes = [];
           let nextModeIndex = 0;
@@ -185,24 +185,21 @@
             return button;
           };
 
-          const createPinnedMode = (mode) => {
-            const pinned = document.createElement("div");
-            pinned.className = "cloud-mode is-focused is-pinned";
-            pinned.dataset.category = mode.category;
-            const icon = document.createElement("span");
-            icon.className = "category-icon";
-            icon.setAttribute("aria-hidden", "true");
-            icon.textContent = categoryIcons[mode.category];
-            const label = document.createElement("span");
-            label.textContent = mode.label;
-            pinned.append(icon, label);
-            return pinned;
+          // The focused mode holds the upper left place and floats like the rest.
+          const pinMode = (button) => {
+            delete button.dataset.position;
+            button.disabled = true;
+            button.classList.remove("is-fading-in", "is-fading-out", "is-processing");
+            button.classList.add("is-focused", "is-pinned");
+            [button.style.left, button.style.top] = cloudPositions[0];
+            return button;
           };
 
           const renderCloud = (state) => {
             clearRotationTimeouts();
             cloudState = state;
             const sufferingTint = cloudStage.querySelector(".cloud-suffering-tint");
+            const pinned = cloudStage.querySelector(".is-pinned");
             cloudStage.replaceChildren();
             if (sufferingTint) cloudStage.append(sufferingTint);
             cloudStage.dataset.sufferingLevel = String(state.suffering_level);
@@ -216,7 +213,12 @@
             firstPosition = focused ? 1 : 0;
             floatingModes = state.active_modes.filter((mode) => mode.label !== focused?.label);
             nextModeIndex = cloudPositions.length - firstPosition;
-            if (focused) cloudStage.append(createPinnedMode(focused));
+            if (focused) {
+              // Keep the clicked button itself, so its drift carries on without a jump.
+              cloudStage.append(pinned?.dataset.label === focused.label
+                ? pinned
+                : pinMode(createCloudMode(focused, 0)));
+            }
             floatingModes.slice(0, nextModeIndex).forEach((mode, index) => {
               cloudStage.append(createCloudMode(mode, index + firstPosition));
             });
@@ -292,12 +294,7 @@
               if (item !== button) item.classList.add("is-processing");
             });
             cloudStage.querySelector(".is-pinned")?.remove();
-            // Drop the inline and slot positions so the pinned style can glide it to the corner.
-            button.style.removeProperty("left");
-            button.style.removeProperty("top");
-            delete button.dataset.position;
-            button.classList.remove("is-fading-in", "is-fading-out");
-            button.classList.add("is-focused", "is-pinned");
+            pinMode(button);
 
             try {
               const response = await fetch("/cloud/select", {

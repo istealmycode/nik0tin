@@ -68,6 +68,20 @@ describe CloudStateService do
     expect(service.current.suffering_level).to eq(3)
   end
 
+  it "keeps a visitor in the mode they drilled into when a late regeneration arrives" do
+    allow(generator).to receive(:generate_initial_modes).and_return([{ label: "A Mode", category: "loss" }])
+    allow(generator).to receive(:generate_related_modes).and_return([{ label: "A Related Mode", category: "loss" }])
+    service.current
+    service.update_suffering_level(level: 1)
+    service.select(label: "A Mode", category: "loss")
+
+    service.regenerate_modes(level: 1)
+
+    expect(service.stored.focused_mode.label).to eq("A Mode")
+    expect(service.stored.modes_pending?).to be(false)
+    expect(service.stored.suffering_level).to eq(1)
+  end
+
   it "climbs back out of a drilled mode when Camel is loaded at level zero" do
     allow(generator).to receive(:generate_initial_modes).and_return([{ label: "A Mode", category: "loss" }])
     allow(generator).to receive(:generate_related_modes).and_return([{ label: "A Related Mode", category: "loss" }])

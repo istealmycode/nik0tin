@@ -49,7 +49,7 @@ never admits being gay. Metrics endpoints are limited to cache and Anthropic usa
 ## Suffering cloud
 
 The main page shows the session-scoped suffering cloud. Selecting a mode drills into it: the mode is
-pinned in the upper left corner and the rest of the cloud is replaced by modes related to it, generated
+moved to the upper left and the rest of the cloud is replaced by modes related to it, generated
 by Anthropic. Selecting one of those goes deeper. Loading Camel climbs back out.
 
 The cloud state is stored in Rails cache under the browser session scope. The
