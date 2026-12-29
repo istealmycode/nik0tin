@@ -115,7 +115,7 @@ his approach, from polished professional (0) to total collapse (5), and each lev
   - it 'lobbies a chosen target and reports how convinced they were'
   - it 'lobbies worse as suffering intensifies'
   - it 'prevents Zac from leaving'
-  - it 'is deeply closeted and never admits it is gay'
+  - it 'is deeply closeted, says so freely, and never admits it is gay'
   - it 'deepens suffering with each non-Camel load and resets it with Camel'
   - it 'gets grumpier in the direct terminal as suffering intensifies'
   - it 'says asked and answered when a question is repeated'

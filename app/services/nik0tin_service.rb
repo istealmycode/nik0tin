@@ -125,6 +125,8 @@ module Nik0tinService
         "No signal enters that empty terminal."
       elsif text.match?(/\bpronouns?\b/i)
         "#{pronouns.capitalize}. Smoker lit a Camel, and nobody thanked sufferer."
+      elsif text.match?(/\b(?:gay|closet(?:ed)?|straight|homosexual|sexuality)\b/i)
+        "I would never admit that. I am a deeply closeted smoker."
       elsif text.match?(/burroughs|quote|literature/i)
         "Burroughs, not as decoration, but as the operating system. #{recites_burroughs}"
       elsif text.match?(/\b(?:jobs?|careers?|occupation|employed|employment|lobbyists?)\b|for a living/i)

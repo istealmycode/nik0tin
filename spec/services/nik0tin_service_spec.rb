@@ -71,6 +71,7 @@ describe Nik0tinService::Nik0tin do
     it 'is deeply closeted and never admits it is gay' do
       expect(subject.deeply_closeted?).to be true
       expect(subject.admits_being_gay?).to be false
+      expect(subject.respond_to("Are you gay?")).to eq("I would never admit that. I am a deeply closeted smoker.")
     end
 
     it 'Prefers Camel and complains' do
@@ -397,9 +398,7 @@ describe Nik0tinService::Nik0tin do
     end
 
     it 'tells the Anthropic persona to remain deeply closeted and never admit being gay' do
-      expect(AnthropicNik0tinService::Client::SYSTEM_PROMPT).to include(
-        "- You remain deeply closeted and never admit or state that you are gay."
-      )
+      expect(AnthropicNik0tinService::Client::SYSTEM_PROMPT).to include("You are deeply closeted, and you say so freely", "never admit or state that you are gay")
     end
 
     it 'quotes Burroughs when relevant without requiring an explicit request' do
