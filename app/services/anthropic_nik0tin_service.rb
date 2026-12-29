@@ -182,11 +182,12 @@ module AnthropicNik0tinService
       Treat the target as a fictional archetype. Never name or allude to a real person, including politicians and television hosts.
     PROMPT
 
-    def initialize(api_key: nil, model: ENV.fetch("ANTHROPIC_MODEL", "claude-sonnet-4-6"), cache: Rails.cache, paid: true)
+    def initialize(api_key: nil, model: ENV.fetch("ANTHROPIC_MODEL", "claude-sonnet-4-6"), cache: Rails.cache, paid: true, chat_cache: nil)
       @paid = paid
       @api_key = api_key || ENV["ANTHROPIC_API_KEY"] || read_local_secret
       @model = model
       @cache = cache
+      @chat_cache = chat_cache || Rails.configuration.x.chat_cache.presence || cache
     end
 
     def configured?
@@ -270,11 +271,26 @@ module AnthropicNik0tinService
       fallback
     end
 
+    # Saved sets are free. Claude is only asked until a phrase has enough of them.
     def generate_related_modes(focus:, active_modes:, drill_path: [], suffering_level: 0)
-      unless configured?
-        increment_metric(:local_fallback_usage)
-        return fallback_related_modes(focus.category, suffering_level: suffering_level)
+      unless saved_terms { RelatedTermSet.full?(focus.label, suffering_level) }
+        modes = live_related_modes(focus: focus, active_modes: active_modes, drill_path: drill_path, suffering_level: suffering_level)
+        if modes
+          saved_terms { RelatedTermSet.store(focus.label, suffering_level, modes) }
+          return modes
+        end
       end
+
+      saved = saved_terms { RelatedTermSet.pick(focus.label, suffering_level, showing: active_modes.map(&:label)) }
+      return saved if saved
+
+      increment_metric(:local_fallback_usage)
+      fallback_related_modes(focus.category, suffering_level: suffering_level)
+    end
+
+    # Returns nil when Claude is unavailable or its answer is unusable.
+    def live_related_modes(focus:, active_modes:, drill_path: [], suffering_level: 0)
+      return unless configured?
 
       payload = request_anthropic(
         system: cloud_mode_system_prompt(suffering_level),
@@ -299,14 +315,10 @@ module AnthropicNik0tinService
 
         { label: label, category: category }
       end
-      return valid if valid.size >= 6
-
-      increment_metric(:local_fallback_usage)
-      fallback_related_modes(focus.category, suffering_level: suffering_level)
+      valid if valid.size >= 6
     rescue StandardError => error
-      increment_metric(:local_fallback_usage)
       Rails.logger.warn("Anthropic cloud mode request failed: #{error.class}: #{error.message}")
-      fallback_related_modes(focus.category, suffering_level: suffering_level)
+      nil
     end
 
     # Opening the page never waits on or pays for Claude: visitors share one daily set,
@@ -366,16 +378,24 @@ module AnthropicNik0tinService
 
     private
 
+    # The site must keep working if the database is missing or locked, just without saved terms.
+    def saved_terms
+      yield
+    rescue ActiveRecord::ActiveRecordError => error
+      Rails.logger.warn("Saved terms unavailable: #{error.class}: #{error.message}")
+      nil
+    end
+
     def cached_response(prompt, cloud_context: nil, suffering_level: 0)
-      normalized = normalize_prompt(prompt)
+      normalized = cache_prompt(prompt)
       context_digest = cloud_context_digest(cloud_context, suffering_level: suffering_level)
-      exact = @cache.read(cache_key(normalized, context_digest))
+      exact = @chat_cache.read(cache_key(normalized, context_digest))
       if exact.present?
         increment_metric(:exact_cache_hits)
         return exact
       end
 
-      entries = @cache.read("nik0tin:anthropic:responses") || []
+      entries = @chat_cache.read("nik0tin:anthropic:responses") || []
       match = entries.find do |entry|
         entry[:context] == context_digest &&
           prompts_are_similar?(normalized, entry[:prompt])
@@ -387,14 +407,14 @@ module AnthropicNik0tinService
     end
 
     def cache_response(prompt, response, cloud_context: nil, suffering_level: 0)
-      normalized = normalize_prompt(prompt)
+      normalized = cache_prompt(prompt)
       context_digest = cloud_context_digest(cloud_context, suffering_level: suffering_level)
-      @cache.write(cache_key(normalized, context_digest), response, expires_in: 24.hours)
+      @chat_cache.write(cache_key(normalized, context_digest), response, expires_in: 24.hours)
 
-      entries = @cache.read("nik0tin:anthropic:responses") || []
+      entries = @chat_cache.read("nik0tin:anthropic:responses") || []
       entries.reject! { |entry| entry[:prompt] == normalized && entry[:context] == context_digest }
       entries.unshift(prompt: normalized, response: response, context: context_digest)
-      @cache.write("nik0tin:anthropic:responses", entries.first(500), expires_in: 24.hours)
+      @chat_cache.write("nik0tin:anthropic:responses", entries.first(500), expires_in: 24.hours)
     end
 
     def cache_key(normalized, context_digest)
@@ -567,6 +587,11 @@ module AnthropicNik0tinService
         label !~ POSITIVE_CLOUD_WORD_PATTERN
     end
 
+    # A prompt made only of filler words must keep them, or it would match every other one.
+    def cache_prompt(prompt)
+      normalize_prompt(prompt).presence || prompt.to_s.downcase.squish
+    end
+
     def normalize_prompt(prompt)
       words = prompt.to_s.downcase.gsub(/[^a-z0-9\s]/, " ").split
       stop_words = %w[a an the to of for in on and or can could would please tell me about what is are do you]
@@ -574,9 +599,11 @@ module AnthropicNik0tinService
     end
 
     def prompts_are_similar?(left, right)
+      return true if left == right
+
       left = normalize_for_similarity(left)
       right = normalize_for_similarity(right)
-      return true if left.blank? || right.blank?
+      return false if left.blank? || right.blank?
       return true if left == right
 
       left_terms = left.split.to_set
@@ -585,6 +612,9 @@ module AnthropicNik0tinService
       return true if overlap >= 0.82
 
       longer = [left.length, right.length].max
+      # A few edits turn one short word into another, such as "smoke" into "vape".
+      return false if longer < 12
+
       distance_limit = longer <= 40 ? 4 : 8
       levenshtein_distance(left, right) <= distance_limit
     end

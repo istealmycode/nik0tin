@@ -1,0 +1,28 @@
+# One saved answer from Claude: the modes related to a phrase at a suffering level.
+# Shared by every visitor, so a phrase is only paid for until it has a few sets.
+class RelatedTermSet < ApplicationRecord
+  SETS_PER_PHRASE = 3
+
+  scope :for_phrase, ->(phrase, level) { where(phrase: normalize(phrase), suffering_level: level) }
+
+  def self.normalize(phrase)
+    phrase.to_s.squish.downcase
+  end
+
+  def self.full?(phrase, level)
+    for_phrase(phrase, level).count >= SETS_PER_PHRASE
+  end
+
+  def self.store(phrase, level, modes)
+    create!(phrase: normalize(phrase), suffering_level: level, terms: modes)
+  end
+
+  # Prefers the set that repeats least of what is already on screen.
+  def self.pick(phrase, level, showing: [])
+    seen = showing.map { |label| normalize(label) }
+    set = for_phrase(phrase, level).to_a.shuffle.min_by do |candidate|
+      candidate.terms.count { |term| seen.include?(normalize(term["label"])) }
+    end
+    set&.terms&.map(&:symbolize_keys)
+  end
+end

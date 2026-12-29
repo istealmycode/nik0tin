@@ -78,13 +78,9 @@ class CloudStateService
     raise ArgumentError, "Suffering mode label is too long" if label.length > MAX_LABEL_LENGTH
 
     state = current
-    existing = state.active_modes.find { |mode| mode.label.casecmp?(label) }
-    selected = existing || CloudMode.new(
-      label: label,
-      category: category,
-      weight: 0.25,
-      depth: 0
-    )
+    # Answers are saved and shared, so visitors may only pick modes the cloud itself offered.
+    selected = state.active_modes.find { |mode| mode.label.casecmp?(label) }
+    raise ArgumentError, "That suffering mode is not in the cloud" unless selected
 
     related = @generator.generate_related_modes(
       focus: selected,

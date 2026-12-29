@@ -322,7 +322,11 @@
               const state = await response.json();
               renderCloud(state, { fadeIn: true });
             } catch (error) {
-              renderCloud(cloudState);
+              // The cloud may have changed since it was drawn, so prefer the server's current copy.
+              const current = await fetch("/cloud/state", { headers: { "Accept": "application/json" } })
+                .then((response) => response.ok ? response.json() : null)
+                .catch(() => null);
+              renderCloud(current?.active_modes?.length ? current : cloudState);
               cloudError.textContent = "The cloud could not process that mode.";
             } finally {
               cloudStage.setAttribute("aria-busy", "false");

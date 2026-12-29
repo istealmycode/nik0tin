@@ -4,7 +4,7 @@ class HomeController < ApplicationController
 
   def index
     @nik0tin = Nik0tinService::Nik0tin.new
-    @brand = session[:brand].presence || params[:brand].presence || "Camel"
+    @brand = current_brand
     @load_result = @nik0tin.load_cigarette(@brand)
     @cloud_state = cloud_state_service.current
   end
@@ -14,7 +14,7 @@ class HomeController < ApplicationController
 
   def chat
     @nik0tin = Nik0tinService::Nik0tin.new
-    @brand = session[:brand].presence || params[:brand].presence || "Camel"
+    @brand = current_brand
     @load_result = @nik0tin.load_cigarette(@brand)
     @cloud_state = cloud_state_service.current
     @chat_prompt = params[:message].to_s.strip
@@ -37,7 +37,9 @@ class HomeController < ApplicationController
 
   def load_cigarette
     nik0tin = Nik0tinService::Nik0tin.new
-    brand = params[:brand].presence || "Camel"
+    brand = known_brand(params[:brand])
+    return render json: { error: "Unknown cigarette brand" }, status: :unprocessable_entity unless brand
+
     result = nik0tin.load_cigarette(brand)
     current_suffering_level = cloud_state_service.stored.suffering_level
     next_suffering_level = if brand.casecmp?("Camel")
@@ -108,6 +110,14 @@ class HomeController < ApplicationController
   end
 
   private
+
+  def current_brand
+    known_brand(session[:brand]) || known_brand(params[:brand]) || "Camel"
+  end
+
+  def known_brand(name)
+    Nik0tinService::Nik0tin::BRANDS.find { |brand| brand.casecmp?(name.to_s) }
+  end
 
   def limit_paid_actions
     @over_limit = !VisitorLimit.new(address: visitor_address).allow?

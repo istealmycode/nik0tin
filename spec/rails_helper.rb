@@ -30,7 +30,15 @@ rescue ActiveRecord::PendingMigrationError => e
   puts e.to_s.strip
   exit 1
 end
+# Request specs act as the site's own page unless they say otherwise.
+module PostsFromOwnPage
+  def post(path, headers: {}, **options)
+    super(path, headers: { "Origin" => "http://www.example.com" }.merge(headers || {}), **options)
+  end
+end
+
 RSpec.configure do |config|
+  config.include PostsFromOwnPage, type: :request
   # Remove this line if you're not using ActiveRecord or ActiveRecord fixtures
   config.fixture_paths = ["#{::Rails.root}/spec/fixtures"]
 
@@ -38,6 +46,7 @@ RSpec.configure do |config|
   # examples within a transaction, remove the following line or assign false
   # instead of true.
   config.use_transactional_fixtures = true
+  config.before { RelatedTermSet.delete_all }
 
   # You can uncomment this line to turn off ActiveRecord support entirely.
   # config.use_active_record = false

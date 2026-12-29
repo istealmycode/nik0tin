@@ -57,6 +57,14 @@ Rails.application.configure do
 
   # Use a different cache store in production.
   # config.cache_store = :mem_cache_store
+  # Limits, metrics, and visitors' clouds live in the cache, so keep it on the disk when there is one.
+  config.cache_store = :file_store, config.x.data_dir.join("cache").to_s if config.x.data_dir
+
+  # What visitors type stays in memory and never reaches the disk or its snapshots.
+  config.x.chat_cache = ActiveSupport::Cache::MemoryStore.new(size: 16.megabytes)
+
+  # A single small instance with a persistent disk is what SQLite is good at.
+  config.active_record.sqlite3_production_warning = false
 
   # Use a real queuing backend for Active Job (and separate queues per environment).
   # config.active_job.queue_adapter     = :resque

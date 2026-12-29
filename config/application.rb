@@ -11,6 +11,11 @@ module Nik0tin
     # Initialize configuration defaults for originally generated Rails version.
     config.load_defaults 7.1
 
+    # Where the live site keeps its data. Render mounts a persistent disk here at runtime;
+    # without one, production falls back to the app folder.
+    data_dir = Pathname(ENV.fetch("DATA_DIR", "/var/data"))
+    config.x.data_dir = data_dir.directory? && data_dir.writable? ? data_dir : nil
+
     # Configuration for the application, engines, and railties goes here.
     #
     # These settings can be overridden in specific environments using the files

@@ -7,6 +7,7 @@ module Nik0tinService
       4 => "Humanity is exhausting me beyond measure.",
       5 => "Humanity has used up the last of my patience."
     }.freeze
+    BRANDS = ["Camel", "Winston", "Lucky Strike"].freeze
     LOBBY_TARGETS = {
       "senator" => {
         name: "The Senator",

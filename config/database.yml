@@ -22,4 +22,4 @@ test:
 
 production:
   <<: *default
-  database: db/production.sqlite3
+  database: <%= Rails.configuration.x.data_dir ? Rails.configuration.x.data_dir.join("production.sqlite3") : "db/production.sqlite3" %>

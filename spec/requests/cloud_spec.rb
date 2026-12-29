@@ -32,6 +32,7 @@ describe "Suffering cloud", type: :request do
   end
 
   it "selects a suffering mode and returns the updated state" do
+    allow(generator).to receive(:opening_modes).and_return([{ label: "Grief in the Cereal Aisle", category: "loss" }])
     post "/cloud/select", params: {
       mode: "Grief in the Cereal Aisle",
       category: "loss"

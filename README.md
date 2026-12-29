@@ -32,8 +32,16 @@ If the key is missing or the API request fails, the chat uses the local persona 
   every 10 minutes.
 - `ANTHROPIC_DAILY_CALL_LIMIT` (default 500) caps paid calls for the whole site per UTC day.
 
-Past either limit everything still works, using canned lines. Counts live in the Rails cache, so they
-reset if the cache is cleared, including on a deploy to a host without persistent disk.
+Past either limit everything still works, using canned lines. Counts live in the Rails cache, which
+is kept on the persistent disk in production.
+
+## Storage
+
+Related cloud modes are saved in SQLite: up to three sets per phrase and suffering level, shared by all
+visitors. Claude is only asked until those are filled. Locally that is `db/development.sqlite3`
+(run `bin/rails db:migrate`). In production the database and the Rails cache live in `DATA_DIR`
+(default `/var/data`, Render's persistent disk), and migrations run when the server starts. Chat
+replies are cached in memory only, so what visitors type is never written to the disk.
 
 ## Cache metrics
 

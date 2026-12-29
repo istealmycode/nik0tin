@@ -41,7 +41,7 @@
       </div>
 
       <div class="brand-controls" aria-label="Cigarette brand">
-        <% ["Camel", "Winston", "Lucky Strike"].each do |brand| %>
+        <% Nik0tinService::Nik0tin::BRANDS.each do |brand| %>
           <%= link_to brand, root_path(brand: brand), class: ("brand-link #{("active" if @brand == brand)}"), data: { brand: brand, comment: @nik0tin.load_cigarette(brand)[:comment] } %>
         <% end %>
       </div>
