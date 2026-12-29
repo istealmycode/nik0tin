@@ -44,7 +44,8 @@ describe "Shared chat replies" do
 
   it "still shares replies between rewordings of the same question" do
     ask("tell me a pun")
-    expect(ask("please tell me a pun")).to eq("Re: tell me a pun")
-    expect(ask("what do you do")).to eq(ask("What do you do"))
+    expect(ask("please tell me a pun")).to end_with(" Re: tell me a pun")
+    ask("what do you do")
+    expect(ask("What do you do")).to end_with(" Re: what do you do")
   end
 end

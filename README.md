@@ -42,8 +42,13 @@ visitors. The first click on a phrase waits for Claude; later clicks are
 served from what is saved while the remaining sets fill in the background. The running totals on `/metrics` are in the
 same database. Locally that is `db/development.sqlite3`
 (run `bin/rails db:migrate`). In production the database and the Rails cache live in `DATA_DIR`
-(default `/var/data`, Render's persistent disk), and migrations run when the server starts. Chat
-replies are cached in memory only, so what visitors type is never written to the disk.
+(default `/var/data`, Render's persistent disk), and migrations run when the server starts. 
+
+First names a visitor types are swapped for a deliberately wrong pronoun when a reply is shown.
+Chat questions and replies are saved there too, per suffering level. A repeated or very similar question
+gets the original reply back with "asked and answered" in front, up to five times, and then Claude is
+asked afresh, and unused ones expire after 30 days. A message is only saved when every word is listed in
+`config/chat_safe_words.txt` or is a single first name, so full names, credentials, numbers, and anything else personal are refused by default.
 
 ## Cache metrics
 

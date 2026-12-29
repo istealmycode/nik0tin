@@ -95,6 +95,18 @@ module AnthropicNik0tinService
       4 => "At suffering level 4 of 5, be caustic and exasperated; make small inconveniences sound intolerable.",
       5 => "At suffering level 5 of 5, be deeply fed up with humanity: biting, sour, and short-tempered, but still briefly funny and never cruel or threatening."
     }.freeze
+    # He never learns a visitor's name, and gets the pronoun wrong on purpose. Subject, object, possessive.
+    WRONG_PRONOUNS = { "he" => %w[she her her], "she" => %w[he him his] }.freeze
+    NONSENSE_PRONOUNS = ["whomever", "thou", "oneself", "y'all", "the both of you", "whom", "ye", "yours truly", "us"].freeze
+    # What he says before repeating himself, by suffering level.
+    REPEAT_OPENERS = [
+      ["This has been asked and answered.", "We already covered this.", "I have answered this one before."],
+      ["Asked and answered.", "We already covered this. I was there.", "Again? Fine. As I said:"],
+      ["This has been asked and answered. Try listening.", "We covered this. Nobody took notes, I see."],
+      ["Asked. Answered. Ignored, apparently.", "We already covered this, and it was tiresome then."],
+      ["Must I? This has been asked and answered.", "We covered this. My lungs remember, even if nobody else does."],
+      ["Asked and answered, like every other torment.", "We already covered this. Hell is repetition. Here:"]
+    ].freeze
     CLOUD_MODE_SYSTEM_PROMPT = <<~PROMPT
       Generate exactly 12 suffering modes for an interactive processing cloud. The user has drilled down into the focused mode.
       Every label must be a deeper, more specific facet, cause, or consequence of the focused mode itself, so all 12 clearly belong to it.
@@ -178,12 +190,11 @@ module AnthropicNik0tinService
       Treat the target as a fictional archetype. Never name or allude to a real person, including politicians and television hosts.
     PROMPT
 
-    def initialize(api_key: nil, model: ENV.fetch("ANTHROPIC_MODEL", "claude-sonnet-4-6"), cache: Rails.cache, paid: true, chat_cache: nil)
+    def initialize(api_key: nil, model: ENV.fetch("ANTHROPIC_MODEL", "claude-sonnet-4-6"), cache: Rails.cache, paid: true)
       @paid = paid
       @api_key = api_key || ENV["ANTHROPIC_API_KEY"] || read_local_secret
       @model = model
       @cache = cache
-      @chat_cache = chat_cache || Rails.configuration.x.chat_cache.presence || cache
     end
 
     def configured?
@@ -223,8 +234,8 @@ module AnthropicNik0tinService
       level = Integer(suffering_level)
       context = normalize_cloud_context(cloud_context)
       system_prompt = system_prompt_for(context, suffering_level: level)
-      cached = cached_response(prompt, cloud_context: context, suffering_level: level)
-      return cached if cached.present?
+      cached = cached_response(prompt, suffering_level: level)
+      return forget_names(cached, prompt) if cached.present?
 
       payload = request_anthropic(
         system: system_prompt,
@@ -232,15 +243,15 @@ module AnthropicNik0tinService
         max_tokens: 96
       )
       text = payload.fetch("content", []).filter_map { |block| block["text"] }.join("\n").strip
-      response_text = text.presence
-      if response_text.nil?
-        increment_metric(:local_fallback_usage)
-        response_text = fallback
-      end
-      response_text = response_text.gsub(/\*[^*]*\*/, "").gsub(/\([^)]*(?:lights|exhales|taps|smokes)[^)]*\)/i, "").squish
+      response_text = text.gsub(/\*[^*]*\*/, "").gsub(/\([^)]*(?:lights|exhales|taps|smokes)[^)]*\)/i, "").squish
 
-      cache_response(prompt, response_text, cloud_context: context, suffering_level: level)
-      response_text
+      if response_text.empty?
+        increment_metric(:local_fallback_usage)
+        return fallback
+      end
+
+      cache_response(prompt, response_text, suffering_level: level)
+      forget_names(response_text, prompt)
     rescue StandardError => error
       increment_metric(:local_fallback_usage)
       Rails.logger.warn("Anthropic Nik0tin request failed: #{error.class}: #{error.message}")
@@ -415,40 +426,46 @@ module AnthropicNik0tinService
       nil
     end
 
-    def cached_response(prompt, cloud_context: nil, suffering_level: 0)
-      normalized = cache_prompt(prompt)
-      context_digest = cloud_context_digest(cloud_context, suffering_level: suffering_level)
-      exact = @chat_cache.read(cache_key(normalized, context_digest))
-      if exact.present?
-        increment_metric(:exact_cache_hits)
-        return exact
-      end
+    # Swaps the first names a visitor typed for a wrong pronoun, just before the reply is shown.
+    def forget_names(reply, prompt)
+      names = ChatReply.typed_names(prompt)
+      return reply if names.empty?
 
-      entries = @chat_cache.read("nik0tin:anthropic:responses") || []
-      match = entries.find do |entry|
-        entry[:context] == context_digest &&
-          prompts_are_similar?(normalized, entry[:prompt])
-      end
-      if match
-        increment_metric(:fuzzy_cache_hits)
-        match.fetch(:response)
+      reply.gsub(/(\A|[.?!]["”]?\s+)?\b(#{Regexp.union(names).source})\b(['’]s\b)?(?=(\s+[a-z])?)/) do
+        opening, name, possessive, more = $1, $2, $3, $4
+        subject, object, owner = WRONG_PRONOUNS[ChatReply::NAMES_BY_PRONOUN.keys.find { |key| ChatReply::NAMES_BY_PRONOUN[key].include?(name.downcase) }]
+        pronoun = if subject.nil?
+          "#{NONSENSE_PRONOUNS.sample}#{possessive}"
+        elsif possessive
+          owner
+        else
+          opening || more ? subject : object
+        end
+        opening ? "#{opening}#{pronoun.upcase_first}" : pronoun
       end
     end
 
-    def cache_response(prompt, response, cloud_context: nil, suffering_level: 0)
-      normalized = cache_prompt(prompt)
-      context_digest = cloud_context_digest(cloud_context, suffering_level: suffering_level)
-      @chat_cache.write(cache_key(normalized, context_digest), response, expires_in: 24.hours)
+    # The cloud on screen is ignored: it only tints a reply, and two visitors rarely see the same one.
+    def cached_response(prompt, suffering_level: 0)
+      return unless ChatReply.safe?(prompt)
 
-      entries = @chat_cache.read("nik0tin:anthropic:responses") || []
-      entries.reject! { |entry| entry[:prompt] == normalized && entry[:context] == context_digest }
-      entries.unshift(prompt: normalized, response: response, context: context_digest)
-      @chat_cache.write("nik0tin:anthropic:responses", entries.first(500), expires_in: 24.hours)
+      normalized = cache_prompt(prompt)
+      saved_terms do
+        replies = ChatReply.reusable(suffering_level)
+        exact = replies.where(prompt: normalized).last
+        match = exact || replies.order(id: :desc).limit(ChatReply::MOST_COMPARED).find do |reply|
+          # Christina must not get the reply written for Christine.
+          ChatReply.names_in(normalized) == ChatReply.names_in(reply.prompt) && prompts_are_similar?(normalized, reply.prompt)
+        end
+        next unless match&.claim
+
+        increment_metric(exact ? :exact_cache_hits : :fuzzy_cache_hits)
+        "#{REPEAT_OPENERS.fetch(Integer(suffering_level)).sample} #{match.response}"
+      end
     end
 
-    def cache_key(normalized, context_digest)
-      digest = Digest::SHA256.hexdigest([normalized, context_digest].compact.join(":"))
-      "nik0tin:anthropic:#{digest}"
+    def cache_response(prompt, response, suffering_level: 0)
+      saved_terms { ChatReply.store(prompt, cache_prompt(prompt), suffering_level, response) }
     end
 
     def increment_metric(metric)
@@ -509,14 +526,6 @@ module AnthropicNik0tinService
           weight: values["weight"].to_f
         }
       end
-    end
-
-    def cloud_context_digest(context, suffering_level: 0)
-      level = Integer(suffering_level)
-      return nil if context.blank? && level.zero?
-      return Digest::SHA256.hexdigest(context.to_json) if level.zero?
-
-      Digest::SHA256.hexdigest({ context: context, suffering_level: level }.to_json)
     end
 
     def system_prompt_for(context, suffering_level: 0)
@@ -646,6 +655,9 @@ module AnthropicNik0tinService
       return false if longer < 12
 
       distance_limit = longer <= 40 ? 4 : 8
+      # Comparing two long messages letter by letter is slow; the word overlap above is enough for those.
+      return false if longer > 120 || (left.length - right.length).abs > distance_limit
+
       levenshtein_distance(left, right) <= distance_limit
     end
 

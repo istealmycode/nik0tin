@@ -1,0 +1,44 @@
+# A chat message is only saved when every word in it is listed here (a final "s" is ignored).
+# Anything else, such as a name, password, address, or number, is refused by default.
+# First names are in chat_first_names.txt. Never add: last names, number words, first-person words,
+# he/she words, or words like password, key, code, phone, address, and account.
+a an the this that these those there here it its itself
+and or but if then than so because as of to in on at by for from with without about into over under
+up down out off again against before after during while until through between around near far
+who what when where why how which whose
+is are was were be been being am do does did done doing have has had having can could should would
+might must shall will not no never yes yeah nope ok okay maybe always sometimes ever often
+isn't aren't wasn't don't doesn't didn't can't couldn't shouldn't wouldn't won't haven't hasn't
+what's who's how's that's it's there's where's you're you've you'll
+you your yours yourself they them their people person anyone someone everyone nobody anybody everybody
+something anything everything nothing thing one other another each every all any some many much more most less least few
+very really too also just only even still already yet enough quite almost actually seriously honestly
+now today tomorrow yesterday tonight day night week month year time life forever early late soon
+please thank thanks hello hi hey goodbye bye sorry welcome good bad better best worse worst great nice fine awful terrible
+tell say said talk speak ask answer explain describe give show make made making take taking took get getting got
+go going gone come coming went put keep let know knowing think thinking thought feel feeling felt believe want need
+like liking love loving hate hating prefer enjoy enjoying miss missing help helping stop stopping quit quitting start starting try trying
+work working job career money pay paid cost price buy buying sell selling tax taxes free cheap expensive
+eat eating drink drinking sleep sleeping dream dreaming read reading write writing sing singing dance dancing play playing
+live living die dying dead death alive born kill killing hurt hurting suffer suffering pain sad sadness happy happiness
+angry anger mad afraid fear scared lonely alone tired bored boring funny joke pun laugh laughing cry crying smile
+smoke smoking smoked smoker smoky cigarette cigar tobacco nicotine pack puff drag lung cough coughing ash ashtray lighter match
+brand filter carton menthol vape vaping vaper pipe addiction addicted addict habit health healthy unhealthy doctor hospital medicine cancer breath breathing
+camel winston marlboro newport burroughs nik0tin nikotin nicotin
+child children kid baby parent mother father family friend enemy wife husband lover neighbor human humanity mankind
+lobby lobbying lobbyist senator senate congress president government politics politician law legal illegal ban banned vote
+surgeon general industry company business corporate advertising advertisement
+god heaven hell devil soul religion church prayer pray sin evil truth true false lie lying real fake
+world earth sun moon sea ocean mountain city town country home house room door window street
+fire water air wind weather cold hot warm cool dark darkness light red blue yellow
+cat dog bird fish horse animal food coffee tea beer wine whiskey bread meat cheese pizza lunch dinner breakfast
+book poem poetry poet story word language music song movie film artist writer television radio news
+computer robot machine internet website artificial intelligence program software bot
+big small little large long short high low old new fast slow easy hard strong weak poor
+beautiful ugly pretty clean dirty smart stupid dumb crazy weird strange normal special important
+right wrong same different first last next favorite color name way reason meaning purpose point question opinion advice idea
+mind heart head hand face eye mouth body blood bone skin
+war peace freedom hopeless regret guilt shame loss lost forgive forgiveness forget forgotten remember memory
+closet closeted gay straight
+look looking see seeing hear hearing listen listening watch watching wait waiting walk walking run running sit stand
+use using used call called happen happened change changing care caring matter mean kind sort type

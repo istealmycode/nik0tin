@@ -1,0 +1,36 @@
+# First names may be saved in a chat message, but only one at a time: two in a row could be a full name.
+# Nik0tin gets pronouns wrong on purpose: names under [he] become she or her, names under [she] become he or
+# him, and names under [either] become nonsense such as "whomever".
+[he]
+aaron adam aidan alan albert alec alejandro alexander amir andre andrew anthony antonio arthur austin barry
+ben benjamin bernard bill blake bob brad bradley brandon brent brett brian bruce bryan caleb carl carlos chad
+charles christian christopher cody colin connor craig curtis dan daniel danny darren dave david dean dennis
+derek diego dominic don donald doug douglas dustin dylan earl eddie edgar edward eli elijah eric erik ethan
+eugene evan felix francisco frank fred gabriel gary gavin george gerald glenn gordon greg gregory harold harry
+hector henry howard hugo ian ibrahim isaac ivan jack jackson jacob jake jamal james jared jason jay jeff
+jeffrey jeremy jerry jim jimmy joe joel john johnny jon jonathan jorge jose joseph josh joshua juan julian
+justin keith ken kenneth kevin kurt kyle larry lawrence leo leon liam louis lucas luis luke marcus mario mark
+martin marvin mason matt matthew michael miguel mike mohammed muhammad nathan neil nicholas nick noah norman
+oliver omar oscar owen patrick paul pedro pete peter phil philip phillip ralph ramon randy raymond ricardo
+richard rick ricky rob robert rodney roger ron ronald ross roy russell ryan samuel scott sean sergio seth
+shane simon spencer stan stanley stephen steve steven stuart ted thomas tim timothy todd tom tommy tony travis
+trevor tyler vernon victor vincent walter warren wayne wesley will william zachary
+[she]
+abby abigail aisha alexa alexandra alice alicia alison allison alyssa amanda amber amy ana andrea angela angie
+anita ann anna anne annie april ariana audrey ava barbara beatrice becky beth betty beverly bonnie brenda
+brianna bridget brittany carla carmen carol caroline carolyn carrie catherine cathy charlotte chelsea cheryl
+chloe christina christine cindy claire clara claudia connie crystal cynthia daisy danielle dawn debbie deborah
+debra denise diana diane donna doris dorothy edith eileen elaine eleanor elena elizabeth ella ellen emily emma
+erica erin eva evelyn fatima fiona florence frances gabriella gina gladys gloria grace gwen hannah hazel
+heather heidi helen holly irene isabel isabella jane janet janice jasmine jen jenna jennifer jenny jessica
+jill joan joanna joy joyce juanita judith judy julia julie karen kate katherine kathleen kathryn kathy katie
+kayla kimberly kristen kristin laura lauren leah linda lisa lois lori louise lucy lydia madison margaret maria
+marie marilyn marissa martha mary maya megan melanie melissa mia michelle molly monica nancy naomi natalie
+natasha nicole nina nora norma olivia pam pamela patricia paula peggy penny phyllis priya rachel rebecca renee
+rita roberta rosa rose ruby ruth sabrina sally samantha sandra sara sarah sharon sheila sherry shirley sofia
+sophia sophie stella stephanie sue susan suzanne sylvia tamara tammy tanya tara teresa theresa tiffany tina
+toni valerie vanessa vera veronica vicki victoria virginia vivian wanda wendy yolanda yvonne zoe
+[either]
+adrian alex alexis ali andy angel ashley billy bobby cameron charlie chris corey courtney dale dana jackie
+jamie jean jesse jordan kelly kim lee leslie logan lynn max morgan pat robin ronnie sam shannon shawn shelby
+stacy sydney terry tracy
