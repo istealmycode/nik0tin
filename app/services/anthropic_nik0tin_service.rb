@@ -340,7 +340,7 @@ module AnthropicNik0tinService
       shared = @cache.read(OPENING_MODES_KEY)
       return shared if shared.present?
 
-      if @cache.write(OPENING_REFRESH_KEY, true, unless_exist: true, expires_in: 5.minutes)
+      if claim(OPENING_REFRESH_KEY, expires_in: 5.minutes)
         RefreshOpeningCloudJob.perform_later
       end
       fallback_initial_modes
@@ -396,9 +396,17 @@ module AnthropicNik0tinService
 
       # Several people clicking at once should add one set, not one each.
       key = "nik0tin:top_up:#{suffering_level}:#{Digest::SHA256.hexdigest(RelatedTermSet.normalize(focus.label))}"
-      return unless @cache.write(key, true, unless_exist: true, expires_in: 10.seconds)
+      return unless claim(key, expires_in: 10.seconds)
 
       TopUpRelatedTermsJob.perform_later(focus.to_h, suffering_level)
+    end
+
+    # True for one caller until the claim expires. The file cache refuses unless_exist writes while an
+    # expired entry is still on disk, and reading the entry is what removes it.
+    def claim(key, expires_in:)
+      return false if @cache.read(key)
+
+      @cache.write(key, true, unless_exist: true, expires_in: expires_in)
     end
 
     # The site must keep working if the database is missing or locked, just without saved terms.
