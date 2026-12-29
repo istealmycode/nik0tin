@@ -1,4 +1,6 @@
 class HomeController < ApplicationController
+  RECENT_PHRASES = 50
+
   # These can each cause a paid Claude call. Past the limit they still work, using canned lines.
   before_action :limit_paid_actions, only: %i[chat lobby select_cloud_mode load_cigarette]
 
@@ -88,10 +90,11 @@ class HomeController < ApplicationController
 
   def metrics
     @metrics = AnthropicNik0tinService::Client.metrics
+    @phrase_totals = saved_phrases { RelatedTermSet.totals }
 
     respond_to do |format|
-      format.html
-      format.json { render json: @metrics }
+      format.html { @recent_phrases = saved_phrases { RelatedTermSet.recent_phrases(RECENT_PHRASES) } || [] }
+      format.json { render json: @metrics.merge(@phrase_totals || {}) }
     end
   end
 
@@ -110,6 +113,14 @@ class HomeController < ApplicationController
   end
 
   private
+
+  # The page must still load when the database is missing or locked.
+  def saved_phrases
+    yield
+  rescue ActiveRecord::ActiveRecordError => error
+    Rails.logger.warn("Saved phrases unavailable: #{error.class}: #{error.message}")
+    nil
+  end
 
   def current_brand
     known_brand(session[:brand]) || known_brand(params[:brand]) || "Camel"

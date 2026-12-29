@@ -46,7 +46,7 @@ RSpec.configure do |config|
   # examples within a transaction, remove the following line or assign false
   # instead of true.
   config.use_transactional_fixtures = true
-  config.before { RelatedTermSet.delete_all }
+  config.before { [RelatedTermSet, StatCounter].each(&:delete_all) }
 
   # You can uncomment this line to turn off ActiveRecord support entirely.
   # config.use_active_record = false

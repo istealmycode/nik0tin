@@ -17,6 +17,10 @@
       <strong><%= @metrics[:fuzzy_cache_hits] %></strong>
     </article>
     <article class="metric-card">
+      <span class="metric-label">Clicks served from saved phrases</span>
+      <strong><%= @metrics[:saved_phrase_hits] %></strong>
+    </article>
+    <article class="metric-card">
       <span class="metric-label">Anthropic API calls</span>
       <strong><%= @metrics[:anthropic_api_calls] %></strong>
     </article>
@@ -32,6 +36,55 @@
       <span class="metric-label">Estimated API expenditure avoided</span>
       <strong>$<%= number_with_precision(@metrics[:estimated_api_expenditure_avoided_usd], precision: 4) %></strong>
     </article>
+  </section>
+
+  <section class="phrase-bank" aria-labelledby="phrase-bank-title">
+    <p class="eyebrow">SUFFERING ARCHIVE</p>
+    <h2 id="phrase-bank-title">Saved phrases</h2>
+
+    <% if @phrase_totals %>
+      <div class="metrics-grid">
+        <article class="metric-card">
+          <span class="metric-label">Phrases stored</span>
+          <strong><%= @phrase_totals[:stored_phrases] %></strong>
+        </article>
+        <article class="metric-card">
+          <span class="metric-label">Related phrases stored</span>
+          <strong><%= @phrase_totals[:related_phrases] %></strong>
+        </article>
+        <article class="metric-card">
+          <span class="metric-label">Fully stocked, now free</span>
+          <strong><%= @phrase_totals[:full_phrase_levels] %><small> of <%= @phrase_totals[:phrase_levels] %></small></strong>
+        </article>
+      </div>
+
+      <% if @recent_phrases.any? %>
+        <p class="phrase-note">
+          <% if @phrase_totals[:stored_phrases] > @recent_phrases.size %>The <%= @recent_phrases.size %> newest phrases. <% end %>
+          Each phrase keeps up to <%= RelatedTermSet::SETS_PER_PHRASE %> sets per suffering level. Open one to see what is related to it.
+        </p>
+        <% @recent_phrases.each do |phrase, levels| %>
+          <details class="phrase-entry">
+            <summary>
+              <span class="phrase-name"><%= phrase %></span>
+              <span class="phrase-levels">
+                <% levels.each do |level, sets| %><span>Level <%= level %>: <%= sets.size %>/<%= RelatedTermSet::SETS_PER_PHRASE %></span><% end %>
+              </span>
+            </summary>
+            <% levels.each do |level, sets| %>
+              <h3 class="metric-label">Suffering level <%= level %></h3>
+              <ul>
+                <% sets.flat_map(&:terms).map { |term| term["label"] }.uniq(&:downcase).each do |label| %><li><%= label %></li><% end %>
+              </ul>
+            <% end %>
+          </details>
+        <% end %>
+      <% else %>
+        <p class="phrase-note">Nothing saved yet. Click a phrase in the suffering cloud to start.</p>
+      <% end %>
+    <% else %>
+      <p class="phrase-note">Saved phrases are unavailable right now.</p>
+    <% end %>
   </section>
 
   <footer>

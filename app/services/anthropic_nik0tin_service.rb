@@ -12,14 +12,9 @@ module AnthropicNik0tinService
     MAX_MESSAGE_LENGTH = 500
     OPENING_MODES_KEY = "nik0tin:cloud:opening_modes:v1"
     OPENING_REFRESH_KEY = "nik0tin:cloud:opening_refresh"
-    METRIC_KEYS = {
-      exact_cache_hits: "nik0tin:metrics:exact_cache_hits",
-      fuzzy_cache_hits: "nik0tin:metrics:fuzzy_cache_hits",
-      anthropic_api_calls: "nik0tin:metrics:anthropic_api_calls",
-      api_failures: "nik0tin:metrics:api_failures",
-      local_fallback_usage: "nik0tin:metrics:local_fallback_usage"
-    }.freeze
+    METRICS = %i[exact_cache_hits fuzzy_cache_hits saved_phrase_hits anthropic_api_calls api_failures local_fallback_usage].freeze
     ESTIMATED_API_COST_PER_CALL_USD = 0.01
+    ESTIMATED_RELATED_COST_PER_CALL_USD = 0.0045 # Measured with claude-sonnet-4-6.
     POSITIVE_CLOUD_WORD_PATTERN = /\b(?:hopes?|hoping|hopeful|caring|happy|joyful|wanting|chosen|celebrating|cherishing|grateful|blessed|comforted|content|loved)\b/i
     SELF_HARM_CLOUD_WORD_PATTERN = /\b(?:ropes?|nooses?|hang(?:ed|ing|s)?|suicid\w*|razors?|wrists?|overdos\w*)\b/i
     FALLBACK_INITIAL_MODES = [
@@ -195,19 +190,20 @@ module AnthropicNik0tinService
       @paid && @api_key.present?
     end
 
-    def self.metrics(cache: Rails.cache)
-      values = METRIC_KEYS.transform_values { |key| cache.read(key).to_i }
+    def self.metrics
+      totals = StatCounter.totals
+      values = METRICS.index_with { |name| totals.fetch(name.to_s, 0) }
       exact_and_fuzzy_hits = values[:exact_cache_hits] + values[:fuzzy_cache_hits]
       estimated_cost = Float(ENV.fetch("ANTHROPIC_ESTIMATED_COST_PER_CALL_USD", ESTIMATED_API_COST_PER_CALL_USD))
       raise ArgumentError, "ANTHROPIC_ESTIMATED_COST_PER_CALL_USD must not be negative" if estimated_cost.negative?
 
       values.merge(
-        estimated_api_expenditure_avoided_usd: (exact_and_fuzzy_hits * estimated_cost).round(4)
+        estimated_api_expenditure_avoided_usd: (exact_and_fuzzy_hits * estimated_cost + values[:saved_phrase_hits] * ESTIMATED_RELATED_COST_PER_CALL_USD).round(4)
       )
     end
 
     def metrics
-      self.class.metrics(cache: @cache)
+      self.class.metrics
     end
 
     def read_local_secret
@@ -277,6 +273,7 @@ module AnthropicNik0tinService
     def generate_related_modes(focus:, active_modes:, drill_path: [], suffering_level: 0)
       saved = saved_terms { RelatedTermSet.pick(focus.label, suffering_level, showing: active_modes.map(&:label)) }
       if saved
+        increment_metric(:saved_phrase_hits)
         request_top_up(focus, suffering_level)
         return saved
       end
@@ -455,7 +452,7 @@ module AnthropicNik0tinService
     end
 
     def increment_metric(metric)
-      @cache.increment(METRIC_KEYS.fetch(metric), 1, initial: 0)
+      StatCounter.increment(metric)
     end
 
     # The last line of defense on cost: every paid call for the whole site is counted here.

@@ -10,13 +10,19 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[7.1].define(version: 2026_12_29_220000) do
+ActiveRecord::Schema[7.1].define(version: 2026_12_29_230000) do
   create_table "related_term_sets", force: :cascade do |t|
     t.string "phrase", null: false
     t.integer "suffering_level", null: false
     t.json "terms", null: false
     t.datetime "created_at", null: false
     t.index ["phrase", "suffering_level"], name: "index_related_term_sets_on_phrase_and_suffering_level"
+  end
+
+  create_table "stat_counters", force: :cascade do |t|
+    t.string "name", null: false
+    t.integer "value", default: 0, null: false
+    t.index ["name"], name: "index_stat_counters_on_name", unique: true
   end
 
 end
