@@ -44,12 +44,14 @@ class CloudState
   # Drilling in replaces the cloud: only the focused mode and its own related modes remain.
   # It also settles any pending regeneration, which would otherwise throw the visitor back out.
   def focus(selected_mode:, related_modes:)
-    next_path = (drill_path + [selected_mode.label]).last(MAX_DRILL_PATH)
+    # Selecting the current mode again only brings fresh related modes, not another level.
+    same_mode = focused_mode&.label&.casecmp?(selected_mode.label)
+    next_path = same_mode ? drill_path : (drill_path + [selected_mode.label]).last(MAX_DRILL_PATH)
     depth = next_path.size
     focused = selected_mode.with(
       weight: 1.0,
       depth: depth,
-      source_mode: focused_mode&.label
+      source_mode: same_mode ? focused_mode.source_mode : focused_mode&.label
     )
 
     visited = next_path.map(&:downcase)

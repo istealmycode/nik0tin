@@ -188,14 +188,13 @@
           // The focused mode holds the upper left place and floats like the rest.
           const pinMode = (button) => {
             delete button.dataset.position;
-            button.disabled = true;
             button.classList.remove("is-fading-in", "is-fading-out", "is-processing");
-            button.classList.add("is-focused", "is-pinned");
+            button.classList.add("is-pinned");
             [button.style.left, button.style.top] = cloudPositions[0];
             return button;
           };
 
-          const renderCloud = (state) => {
+          const renderCloud = (state, { fadeIn = false } = {}) => {
             clearRotationTimeouts();
             cloudState = state;
             const sufferingTint = cloudStage.querySelector(".cloud-suffering-tint");
@@ -215,12 +214,20 @@
             nextModeIndex = cloudPositions.length - firstPosition;
             if (focused) {
               // Keep the clicked button itself, so its drift carries on without a jump.
-              cloudStage.append(pinned?.dataset.label === focused.label
+              const button = pinned?.dataset.label === focused.label
                 ? pinned
-                : pinMode(createCloudMode(focused, 0)));
+                : pinMode(createCloudMode({ ...focused, weight: floatingModes[0]?.weight ?? focused.weight }, 0));
+              button.disabled = false;
+              cloudStage.append(button);
             }
             floatingModes.slice(0, nextModeIndex).forEach((mode, index) => {
-              cloudStage.append(createCloudMode(mode, index + firstPosition));
+              const button = createCloudMode(mode, index + firstPosition);
+              if (fadeIn) {
+                button.classList.add("is-fading-in");
+                // The finished fade would otherwise hold its opacity and mute the hover effect.
+                scheduleRotationTimeout(() => button.classList.remove("is-fading-in"), 900);
+              }
+              cloudStage.append(button);
             });
             if (cloudLegend) cloudStage.append(cloudLegend);
 
@@ -289,12 +296,16 @@
             clearRotationTimeouts();
             cloudStage.setAttribute("aria-busy", "true");
             cloudError.textContent = "";
-            cloudStage.querySelectorAll(".cloud-mode").forEach((item) => {
+            // Clear the rest of the cloud right away, so nothing is left under the selected mode.
+            const others = [...cloudStage.querySelectorAll(".cloud-mode")].filter((item) => item !== button);
+            others.forEach((item) => {
               item.disabled = true;
-              if (item !== button) item.classList.add("is-processing");
+              item.classList.remove("is-pinned", "is-fading-in");
+              item.classList.add("is-fading-out");
             });
-            cloudStage.querySelector(".is-pinned")?.remove();
-            pinMode(button);
+            const fadeTime = window.matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 900;
+            scheduleRotationTimeout(() => others.forEach((item) => item.remove()), fadeTime);
+            pinMode(button).disabled = true;
 
             try {
               const response = await fetch("/cloud/select", {
@@ -309,7 +320,7 @@
               if (!response.ok) throw new Error("Cloud selection failed");
 
               const state = await response.json();
-              renderCloud(state);
+              renderCloud(state, { fadeIn: true });
             } catch (error) {
               renderCloud(cloudState);
               cloudError.textContent = "The cloud could not process that mode.";

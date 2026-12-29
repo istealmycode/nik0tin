@@ -130,16 +130,17 @@ footer nav { display: flex; gap: 16px; }
 .cloud-stage::after { content: ""; position: absolute; inset: -20%; z-index: -1; pointer-events: none; filter: blur(28px); opacity: .65; }
 .cloud-stage::before { background: radial-gradient(ellipse at 30% 40%, rgba(227,199,255,.38), transparent 28%), radial-gradient(ellipse at 70% 55%, rgba(132,76,202,.5), transparent 32%); animation: nebula-drift 18s ease-in-out infinite alternate; }
 .cloud-stage::after { background: radial-gradient(ellipse at 60% 28%, rgba(104,57,162,.42), transparent 34%), radial-gradient(ellipse at 35% 78%, rgba(194,149,255,.26), transparent 32%); animation: nebula-drift 24s ease-in-out infinite alternate-reverse; }
-.cloud-mode { position: absolute; z-index: 1; left: var(--cloud-x); top: var(--cloud-y); max-width: 230px; display: inline-flex; align-items: center; gap: 8px; border: 0; background: transparent; color: #f5edf8; padding: 8px 10px; font: 700 clamp(14px, var(--mode-font-size), 26px) Georgia, serif; text-align: left; opacity: var(--mode-opacity); cursor: pointer; text-shadow: 0 0 16px rgba(240,220,255,.55); transform: translate(-50%, -50%); transition: left 900ms ease, top 900ms ease; animation: cloud-drift var(--mode-duration, 24s) ease-in-out infinite, cloud-glow 6s ease-in-out infinite alternate; animation-delay: var(--mode-delay), var(--glow-delay, 0s); --float-x-start: -5px; --float-x-end: 5px; --float-y-start: -5px; --float-y-end: 5px; }
+.cloud-mode { position: absolute; z-index: 1; left: var(--cloud-x); top: var(--cloud-y); max-width: 230px; display: inline-flex; align-items: center; gap: 8px; border: 0; background: transparent; color: #f5edf8; padding: 8px 10px; font: 700 clamp(14px, var(--mode-font-size), 26px) Georgia, serif; text-align: left; opacity: var(--mode-opacity); cursor: pointer; text-shadow: 0 0 16px rgba(240,220,255,.55); transform: translate(-50%, -50%); transition: left 900ms ease, top 900ms ease, color 300ms ease, opacity 500ms ease, filter 500ms ease, scale 500ms ease; animation: cloud-drift var(--mode-duration, 24s) ease-in-out infinite, cloud-glow 6s ease-in-out infinite alternate; animation-delay: var(--mode-delay), var(--glow-delay, 0s); --float-x-start: -5px; --float-x-end: 5px; --float-y-start: -5px; --float-y-end: 5px; }
 .cloud-mode[data-position="0"] { left: 25%; top: 20%; }
 .cloud-mode[data-position="1"] { left: 75%; top: 20%; }
 .cloud-mode[data-position="2"] { left: 50%; top: 50%; }
 .cloud-mode[data-position="3"] { left: 25%; top: 80%; }
 .cloud-mode[data-position="4"] { left: 75%; top: 80%; }
-.cloud-mode:hover, .cloud-mode:focus-visible { z-index: 2; opacity: 1; outline: 1px dashed #f5edf8; outline-offset: 4px; }
-.cloud-mode.is-focused { z-index: 3; background: rgba(227,199,255,.16); opacity: 1; box-shadow: 0 0 24px rgba(227,199,255,.38); }
-.cloud-mode.is-pinned { cursor: default; }
-.cloud-mode.is-pinned:hover { outline: 0; }
+/* Hovering lights a mode like a cigarette: ember glow, and the rest of the cloud dims. */
+.cloud-mode:hover, .cloud-mode:focus-visible { z-index: 2; opacity: 1; scale: 1.07; outline: 2px solid transparent; text-shadow: 0 0 10px rgba(255,140,50,.95), 0 0 30px rgba(255,80,20,.75); animation-name: cloud-drift, ember-flicker; animation-duration: var(--mode-duration, 24s), 2.1s; }
+.cloud-mode[data-category]:hover, .cloud-mode[data-category]:focus-visible { color: #ffd2a1; }
+.cloud-stage:has(.cloud-mode:hover) .cloud-mode:not(:hover),
+.cloud-stage:has(.cloud-mode:focus-visible):not(:has(.cloud-mode:hover)) .cloud-mode:not(:focus-visible) { opacity: .32; filter: blur(1.2px); }
 .cloud-mode.is-fading-out,
 .cloud-mode.is-fading-in {
   animation-name: cloud-drift, cloud-glow, cloud-fade-in;
@@ -169,11 +170,18 @@ footer nav { display: flex; gap: 16px; }
   75% { transform: translate(-50%, -50%) translate(var(--float-x-start), var(--float-y-end)); }
 }
 @keyframes cloud-glow { from { text-shadow: 0 0 12px rgba(240,220,255,.35); } to { text-shadow: 0 0 26px rgba(240,220,255,.9), 0 0 44px rgba(170,120,255,.5); } }
+@keyframes ember-flicker {
+  0%, 100% { text-shadow: 0 0 8px rgba(255,150,60,.9), 0 0 26px rgba(255,80,20,.6); }
+  30% { text-shadow: 0 0 14px rgba(255,170,80,1), 0 0 44px rgba(255,90,20,.9), 0 0 70px rgba(210,31,59,.5); }
+  45% { text-shadow: 0 0 9px rgba(255,140,50,.85), 0 0 28px rgba(255,70,20,.6); }
+  70% { text-shadow: 0 0 16px rgba(255,180,90,1), 0 0 52px rgba(255,90,20,.95), 0 0 80px rgba(210,31,59,.55); }
+}
 @keyframes nebula-drift { from { transform: translate(-3%, -2%) scale(1); } to { transform: translate(4%, 3%) scale(1.12); } }
 @keyframes cloud-fade-out { to { opacity: 0; } }
 @keyframes cloud-fade-in { from { opacity: 0; } to { opacity: var(--mode-opacity); } }
 @media (prefers-reduced-motion: reduce) {
-  .cloud-stage::before, .cloud-stage::after, .cloud-mode, .cloud-mode.is-fading-out, .cloud-mode.is-fading-in {
+  .cloud-stage::before, .cloud-stage::after, .cloud-mode, .cloud-mode.is-fading-out, .cloud-mode.is-fading-in,
+  .cloud-mode:hover, .cloud-mode:focus-visible {
     animation: none;
     transition: none;
   }

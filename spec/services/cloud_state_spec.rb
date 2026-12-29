@@ -33,6 +33,10 @@ describe CloudState do
     second = first.focus(selected_mode: mode["Photo Removed"], related_modes: [mode["Pale Square Left"], mode["Forgotten Slowly"]])
     expect(second.active_modes.map(&:label)).to eq(["Photo Removed", "Pale Square Left"])
     expect(second.drill_path).to eq(["Forgotten Slowly", "Photo Removed"])
+
+    again = second.focus(selected_mode: mode["Photo Removed"], related_modes: [mode["Empty Frame"]])
+    expect(again.active_modes.map(&:label)).to eq(["Photo Removed", "Empty Frame"])
+    expect(again.drill_path).to eq(second.drill_path)
   end
 
   it "focuses a mode, adds related modes, and records the drill path" do
