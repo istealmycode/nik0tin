@@ -485,7 +485,7 @@
           renderChatExchange(newExchange);
 
           while (chatHistory.querySelectorAll(".chat-exchange").length > 3) {
-            chatHistory.querySelector(".chat-exchange").remove();
+            chatHistory.lastElementChild.remove();
           }
 
           try {
