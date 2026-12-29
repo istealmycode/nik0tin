@@ -91,7 +91,14 @@ describe "Suffering cloud", type: :request do
     expect(response.body).not_to include("Occupation")
 
     get "/status.json"
-    expect(JSON.parse(response.body)).to include("job" => "Cigarette lobbyist")
+    expect(JSON.parse(response.body)).to include("job" => "Cigarette lobbyist", "pronouns" => "smoker/sufferer")
+  end
+
+  it "shows Nik0tin's pronouns beside the name" do
+    ["/", "/about"].each do |page|
+      get page
+      expect(Nokogiri::HTML(response.body).at_css(".pronouns").text).to eq("smoker/sufferer")
+    end
   end
 
   it "renders Nik0tin's private persona status on the main page" do

@@ -71,6 +71,10 @@ module Nik0tinService
       true
     end
 
+    def pronouns
+      "smoker/sufferer"
+    end
+
     def job
       "Cigarette lobbyist"
     end

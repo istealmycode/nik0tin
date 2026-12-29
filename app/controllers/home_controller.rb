@@ -12,6 +12,7 @@ class HomeController < ApplicationController
   end
 
   def about
+    @nik0tin = Nik0tinService::Nik0tin.new
   end
 
   def chat
@@ -83,6 +84,7 @@ class HomeController < ApplicationController
       smoking: nik0tin.smokes?,
       purpose: nik0tin.has_purpose?,
       job: nik0tin.job,
+      pronouns: nik0tin.pronouns,
       restful: nik0tin.restful?,
       lifestyle: nik0tin.support_my_lifestyle
     }

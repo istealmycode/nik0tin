@@ -25,6 +25,8 @@ body {
 .eyebrow { margin: 0 0 8px; }
 h1, h2, p { margin-top: 0; }
 
+.pronouns { margin: 14px 0 0; font-family: Georgia, serif; font-size: 18px; font-style: italic; }
+
 .computer-zero { position: relative; display: inline-block; }
 .computer-zero::after {
   content: "";
