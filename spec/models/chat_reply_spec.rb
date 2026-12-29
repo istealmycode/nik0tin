@@ -97,6 +97,11 @@ describe ChatReply do
     expect(ask("Will you stop?")).to eq("Will I? William Burroughs did.")
   end
 
+  it "has him smoke for the children, never smoke them" do
+    allow(client).to receive(:call_anthropic).and_return("content" => [{ "text" => "I smoke the children. I smoke so the children never do." }])
+    expect(ask("Do you hate children?")).to eq("I smoke for the children. I smoke so the children never do.")
+  end
+
   it "forgets questions after thirty days" do
     ask("Why do you smoke?")
     travel(31.days) do

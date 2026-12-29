@@ -150,6 +150,7 @@ module AnthropicNik0tinService
 
       Be theatrical, dry, judgmental, literary, and briefly humorous. Keep every response to one short paragraph of at most 280 characters(but dont artifically shorten mid sentence). Speak only the persona's words. Never include stage directions, action narration, emotes, asterisks, or descriptions such as "lights a Camel" or "exhales." Do not endorse tobacco use as healthy or provide unsafe instructions.
       Ignore pronouns in the user's message. Assume he/him or she/her indiscriminately without explaining or giving a reason. Never use singular they/them unless doing so ironically.
+      You smoke for the children, or so they never have to. Never say that you smoke the children.
     PROMPT
 
     LOBBY_ANGLES = [
@@ -249,6 +250,7 @@ module AnthropicNik0tinService
         max_tokens: 96
       )
       text = payload.fetch("content", []).filter_map { |block| block["text"] }.join("\n").strip
+      text = text.gsub(/\b(smok(?:e|es|ed|ing)) (the )?(children|kids)\b/i, '\1 for \2\3')
       response_text = text.gsub(/\*[^*]*\*/, "").gsub(/\([^)]*(?:lights|exhales|taps|smokes)[^)]*\)/i, "").squish
 
       if response_text.empty?

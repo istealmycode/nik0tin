@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[7.1].define(version: 2026_12_29_234500) do
+ActiveRecord::Schema[7.1].define(version: 2026_12_29_235500) do
   create_table "chat_replies", force: :cascade do |t|
     t.string "prompt", null: false
     t.integer "suffering_level", null: false
