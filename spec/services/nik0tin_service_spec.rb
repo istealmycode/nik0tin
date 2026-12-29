@@ -267,8 +267,8 @@ describe Nik0tinService::Nik0tin do
       guidance = AnthropicNik0tinService::Client::SUFFERING_LEVEL_GUIDANCE
 
       expect(guidance.keys).to eq((0..CloudState::MAX_SUFFERING_LEVEL).to_a)
-      expect(guidance[0]).to include("wistful")
-      expect(guidance[5]).to include("the void", "No suicide or self-harm")
+      expect(guidance[0]).to include("real suffering from the start")
+      expect(guidance[5]).to include("the abyss", "No suicide or self-harm")
     end
 
     it 'uses fallback initial suffering modes when Anthropic cannot be reached' do

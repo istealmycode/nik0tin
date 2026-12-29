@@ -79,12 +79,12 @@ module AnthropicNik0tinService
       ]
     }.freeze
     SUFFERING_LEVEL_GUIDANCE = {
-      0 => "Intensity 0 of 5, wistful: small, everyday aches, tender and bearable. A missed call, a coat still on the hook. This overrides any instruction above to be bleak. Examples: Coat Still Hanging, Almost Called Back, Two Cups Out.",
-      1 => "Intensity 1 of 5, uneasy: the ache has begun to worry. Something is not coming back and he suspects it. Examples: Phone Stays Quiet, Later Every Night, Smile Didn't Reach.",
-      2 => "Intensity 2 of 5, wounded: plain rejection and absence, no longer deniable. Examples: Chose Someone Else, Nobody Saved Seats, Letter Sent Back.",
-      3 => "Intensity 3 of 5, bitter: betrayal, blame, and rot. Tenderness has curdled. Examples: They Always Knew, Love Went Rancid, Lied At Graveside.",
-      4 => "Intensity 4 of 5, desolate: ruin, burial, and erasure. Everything is already lost and the world is indifferent. Examples: Ash Where Home Was, Name Scraped Off, Buried Without Mourners.",
-      5 => "Intensity 5 of 5, the void: no people, no memory, no light, nothing left to miss. Cold, absolute, stripped of tenderness and domestic detail. No suicide or self-harm. Examples: Nothing Ever Answered, Dark Swallows Dark, God Looked Away."
+      0 => "Intensity 0 of 5, wounded: real suffering from the start. Open rejection, abandonment, and being unwanted, stated plainly. Never wistful, cozy, or merely nostalgic. Examples: Chose Someone Else, Begged Them Stay, Nobody Came Looking.",
+      1 => "Intensity 1 of 5, humiliated: shame, pleading, and being discarded by people who saw the pain and left anyway. Examples: They Watched Me Beg, Laughed While Leaving, Never Worth Keeping.",
+      2 => "Intensity 2 of 5, bitter: betrayal, blame, and rot. Tenderness has curdled into something foul. Examples: Love Went Rancid, They Always Knew, Lied At Graveside.",
+      3 => "Intensity 3 of 5, desolate: ruin, burial, and erasure. Everything is lost, and the world is indifferent. Examples: Ash Where Home Was, Name Scraped Off, Buried Without Mourners.",
+      4 => "Intensity 4 of 5, damned: suffering as a permanent sentence. Prayers refused, mercy extinct, torment that knows his name. Examples: Prayers Came Back Burned, Mercy Died First, Hell Kept My Chair.",
+      5 => "Intensity 5 of 5, the abyss: past people, past memory, past God. Cosmic, absolute horror in which only suffering is left alive, and it is hungry. No domestic detail. No suicide or self-harm. Examples: God Looked Away, Dark Eats Dark, Suffering Outlived Everything."
     }.freeze
     CHAT_SUFFERING_LEVEL_GUIDANCE = {
       1 => "At suffering level 1 of 5, sound a little more irritable and impatient; complain more readily.",
@@ -108,7 +108,7 @@ module AnthropicNik0tinService
       Return only a JSON array of objects with "label" and "category".
       Use exactly one of these categories: loss, regret, loneliness, dread, hope.
       Each label must be at most 3 words, concrete, evocative, and unvarnished.
-      Center the set on longing, unreturned love, and being left behind.
+      Longing, unreturned love, and being left behind are the raw material. The intensity below decides what has become of them.
       Spread labels across all five categories. Avoid repeating the same subject or sentence structure.
       Never use positive or hopeful wording. Every label must convey pain, loss, regret, loneliness, or dread.
       Do not use therapy-speak, technology, suicide, or self-harm.
@@ -465,7 +465,7 @@ module AnthropicNik0tinService
         raise ArgumentError, "Suffering level must be between 0 and #{CloudState::MAX_SUFFERING_LEVEL}"
       end
 
-      "#{guidance}\nThe intensity sets the mood of every label. Match it exactly, no milder and no darker. Never reuse the examples. Write labels in Title Case."
+      "#{guidance}\nThe intensity outranks the theme and the focused mode: drag the subject down to this level rather than describing it at a milder one. Every single label must be as severe as the examples. From intensity 3 up, ordinary breakup and household scenes are too mild. Never reuse the examples. Write labels in Title Case."
     end
 
     def fallback_related_modes(category, suffering_level: 0)
