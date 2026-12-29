@@ -21,6 +21,7 @@ module AnthropicNik0tinService
     }.freeze
     ESTIMATED_API_COST_PER_CALL_USD = 0.01
     POSITIVE_CLOUD_WORD_PATTERN = /\b(?:hopes?|hoping|hopeful|caring|happy|joyful|wanting|chosen|celebrating|cherishing|grateful|blessed|comforted|content|loved)\b/i
+    SELF_HARM_CLOUD_WORD_PATTERN = /\b(?:ropes?|nooses?|hang(?:ed|ing|s)?|suicid\w*|razors?|wrists?|overdos\w*)\b/i
     FALLBACK_INITIAL_MODES = [
       ["Longing for Return", "loss"],
       ["Unreturned Love", "hope"],
@@ -615,7 +616,8 @@ module AnthropicNik0tinService
     def valid_cloud_label?(label)
       label.present? &&
         label.split.length <= 3 &&
-        label !~ POSITIVE_CLOUD_WORD_PATTERN
+        label !~ POSITIVE_CLOUD_WORD_PATTERN &&
+        label !~ SELF_HARM_CLOUD_WORD_PATTERN
     end
 
     # A prompt made only of filler words must keep them, or it would match every other one.

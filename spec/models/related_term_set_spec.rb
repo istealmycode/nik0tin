@@ -84,4 +84,12 @@ describe RelatedTermSet do
 
     expect(related.first[:label]).to eq("Set1 Term0")
   end
+
+  it "drops labels that hint at self-harm" do
+    labels = ["Rope Stayed Unclaimed", "Hanging By Threads", *Array.new(6) { |i| "Good Term#{i}" }]
+    modes = labels.map { |label| { label: label, category: "loss" } }
+    allow(client).to receive(:call_anthropic).and_return("content" => [{ "text" => modes.to_json }])
+
+    expect(related.pluck(:label)).to eq(Array.new(6) { |i| "Good Term#{i}" })
+  end
 end
