@@ -2,6 +2,8 @@
 
 Nik0tin smokes for your children.
 
+**[Explore the interactive map](https://claude.ai/artifact/A6QedMwAnpJQFxekY3x5d7)** to see how it all fits together, in plain English.
+
 ## Run locally
 
 ```sh
