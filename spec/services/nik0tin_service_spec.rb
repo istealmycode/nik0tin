@@ -401,6 +401,23 @@ describe Nik0tinService::Nik0tin do
       expect(AnthropicNik0tinService::Client::SYSTEM_PROMPT).to include("You are deeply closeted, and you say so freely", "never admit or state that you are gay")
     end
 
+    it 'keeps emphasized words and drops only the asterisks' do
+      client = AnthropicNik0tinService::Client.new(api_key: 'test', cache: ActiveSupport::Cache::MemoryStore.new)
+      allow(client).to receive(:request_anthropic).and_return("content" => [{ "text" => "I smoke so they won't. That's *love*. **Always.**" }])
+
+      expect(client.respond_to("What is love?", fallback: "fallback")).to eq("I smoke so they won't. That's love. Always.")
+    end
+
+    it 'mentions his own pronouns only when asked what they are' do
+      expect(AnthropicNik0tinService::Client::SYSTEM_PROMPT).to include("Mention them only when someone asks what your pronouns are", 'You always call yourself "I"')
+      expect(subject.respond_to("what are your pronouns?")).to match(/smoker\/sufferer/i)
+      expect(subject.respond_to("what should I call you?")).not_to match(/sufferer/i)
+    end
+
+    it 'keeps Zac from being mistaken for anyone famous' do
+      expect(AnthropicNik0tinService::Client::SYSTEM_PROMPT).to include("prevent Zac from leaving", "Zac is just Zac: nobody famous")
+    end
+
     it 'quotes Burroughs when relevant without requiring an explicit request' do
       expect(AnthropicNik0tinService::Client::SYSTEM_PROMPT).to include(
         "Quote William S. Burroughs when it is relevant to the user's message, without requiring an explicit request."
